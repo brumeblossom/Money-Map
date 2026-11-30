@@ -11,14 +11,13 @@ import {
   subscribeSyncStatus,
   type SyncState,
 } from "@/lib/sync";
-import { BrandLogoMark } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Home",
   "/records": "Records",
   "/lent": "Money I lent",
-  "/insights": "Dashboard",
+  "/insights": "Insights",
   "/insights/habits": "Habits",
   "/export": "Export",
   "/settings": "Settings",
@@ -186,7 +185,6 @@ export function AppHeader({
       )}
     >
       <div className="flex items-center gap-2.5">
-        <BrandLogoMark size={28} className="lg:hidden" />
         <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
           {displayTitle}
         </h1>

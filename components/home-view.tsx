@@ -504,7 +504,6 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/lent"
           recordsHref="/records?tab=lent"
           onClick={() => handleActionClick("lent")}
-          badge="Owed"
         />
       </div>
 

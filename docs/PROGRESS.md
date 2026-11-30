@@ -1757,6 +1757,45 @@ The following environment variables can now be safely removed from Vercel projec
      - ESLint: `bun run lint` passed with 0 errors.
      - Production build: `bun run build` built all 33 routes with code 0.
 
+- **Dismissable Alerts, Bulk Delete, PDF Totals, Insights Title & Header Tidy (Prompt 24)**:
+  1. **Home Alerts: X Button & Hide After Viewing (`components/recurring-banners.tsx`)**:
+     - Added small dismiss X button (`lucide-react` `X`, `size-4`, 40x40 tap area with `aria-label="Dismiss"`) on due-loan alerts (`due-loan-*`).
+     - Tapping X dismisses the alert immediately with toast `"Alert dismissed"` without triggering the loan link navigation (`e.stopPropagation()` and `e.preventDefault()`).
+     - Tapping the alert to view the loan also marks the alert dismissed so it does not reappear upon returning to Home.
+     - Stored dismissals in Dexie `db.meta` per device keyed by `dismissed_due_alert:${loanId}:${expectedDate}` so dismissals are per loan and per due date (if due date changes or becomes due again, alert shows). Fully repaid or deleted loans never show an alert.
+  2. **Service Worker Offline Stale Page Caching (`app/sw.ts`)**:
+     - Configured `navigationCachePlugin` using `cacheWillUpdate`: only caches responses where status is 200, not redirected, and the final URL pathname equals the requested path.
+     - Never caches `/welcome`, `/auth/*`, or redirects.
+     - Versioned HTML/RSC navigation cache names with `CACHE_VERSION = "v24"` (`pages-html-cache-v24` and `pages-rsc-cache-v24`).
+     - Added an `activate` event listener in the service worker to automatically delete obsolete page and RSC caches from previous versions.
+     - Offline navigations without cached content fallback to `/offline`.
+  3. **Insights Page Title & Header (`components/app-header.tsx`, `components/insights-view.tsx`)**:
+     - Updated header route title mapping for `"/insights"` to `"Insights"` (was `"Dashboard"`).
+     - Changed page heading from `"Dashboard"` to `"Insights"`, retaining the subtitle `"Financial insights, cash flow trends, and spending breakdown."`.
+     - Confirmed no stray "Dashboard" labels remain on the Insights page.
+  4. **PDF: Scaled Totals Figures & Header Orphan Prevention (`components/report/pdf-document.tsx`)**:
+     - Scaled font size in all report totals cards (`single_entry`, `single_loan`, and `period`) dynamically based on text length: up to 10 chars = 12pt, up to 13 chars = 10pt, up to 16 chars = 8.5pt, longer = 7.5pt.
+     - Reduced card padding to prevent figures from spilling out of boxes for large amounts like `₦250,000,000.00`.
+     - Added `minPresenceAhead={140}` on table headers (Entries, Money I Lent, and Repayments) to prevent headers from being orphaned at the bottom of a page without rows.
+  5. **Phone App Header: Name Only (`components/app-header.tsx`)**:
+     - Removed `<BrandLogoMark size={28} className="lg:hidden" />` and its unused import from the mobile header, so phones display only the page name (e.g. "Home"). Desktop keeps the logo mark in the sidebar navigation.
+  6. **Bulk Select & Delete Records (`components/records-view.tsx`, `components/lent-list-view.tsx`)**:
+     - Added a "Delete" button (`lucide-react` `Trash2` + "Delete", destructive styling on hover) to the floating selection bar across Income, Expenses, and Giving tabs.
+     - Added confirmation dialog: `"Delete N entries?"` / `"This can't be undone."`. Soft-deletes selected entries in Dexie with outbox sync, clears selection, and toasts `"N entries deleted"`.
+     - Lent tab: Added full multi-selection mode matching other tabs (long-press on touch / checkbox on desktop) with floating selection bar (`"N selected"`) and Delete action. Confirmation dialog: `"Delete N loans?"` / `"Their repayments will be deleted too. This can't be undone."`. Soft-deletes selected loans and their repayments, toasts `"N loans deleted"`.
+     - Home totals, Insights, and Due alerts update immediately; works offline and for guests.
+  7. **Removed "Owed" Tag on Home (`components/home-view.tsx`)**:
+     - Removed `badge="Owed"` from the "Money I lent" action card on Home while keeping amount and Records link intact.
+  8. **"Other (Type Your Own)" Category (`components/entry-form.tsx`, `components/category-picker.tsx`)**:
+     - Added hint beneath custom text box: `"We'll save this to your categories."`.
+     - Deduplicates against existing categories for that scope (case-insensitive and trimmed), unhiding if hidden, instead of creating duplicate records.
+  9. **Verification**:
+     - Vitest unit tests: 26 test files, 254/254 tests passed (including `tests/unit/pdf-totals.test.ts`).
+     - Playwright E2E: `tests/e2e/prompt24.spec.ts` (16/16 tests passed across 390px mobile and 1280px desktop viewports).
+     - ESLint: 0 errors.
+     - TypeScript: `bun run typecheck` passed with 0 errors.
+     - Production build: `bun run build` built all 33 routes with code 0.
+
 ## Known issues
 
 - None.

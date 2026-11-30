@@ -202,6 +202,8 @@ export function RecordsView() {
   // Delete confirmation modal state
   const [entryToDelete, setEntryToDelete] = React.useState<EntryRow | null>(null);
   const [isDeleting, setIsDeleting] = React.useState<boolean>(false);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = React.useState<boolean>(false);
+  const [isBulkDeleting, setIsBulkDeleting] = React.useState<boolean>(false);
 
   // Live queries from Dexie
   const entries = useLiveQuery(async () => {
@@ -619,6 +621,26 @@ export function RecordsView() {
   const clearSelection = () => {
     setSelectedIds(new Set());
     setIsSelectionMode(false);
+  };
+
+  const executeBulkDelete = async () => {
+    setIsBulkDeleting(true);
+    try {
+      const idsToDelete = Array.from(selectedIds);
+      for (const id of idsToDelete) {
+        await softDeleteEntry(id);
+      }
+      const count = idsToDelete.length;
+      setSelectedIds(new Set());
+      setIsSelectionMode(false);
+      setShowBulkDeleteConfirm(false);
+      toast(`${count} entries deleted`);
+    } catch (err) {
+      console.error("Bulk delete failed", err);
+      toast("Failed to delete entries");
+    } finally {
+      setIsBulkDeleting(false);
+    }
   };
 
   // Soft delete confirmation execution
@@ -1075,12 +1097,52 @@ export function RecordsView() {
             </button>
             <button
               type="button"
+              onClick={() => setShowBulkDeleteConfirm(true)}
+              className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-primary-foreground/90 transition-colors hover:bg-destructive/20 hover:text-red-300 cursor-pointer"
+            >
+              <Trash2 className="size-3.5" />
+              <span>Delete</span>
+            </button>
+            <button
+              type="button"
               onClick={clearSelection}
               aria-label="Clear selection"
               className="rounded-full p-1 text-primary-foreground/90 hover:bg-primary-foreground/10 hover:text-primary-foreground cursor-pointer"
             >
               <X className="size-4" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Delete Confirmation Dialog */}
+      {showBulkDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-background p-6 shadow-xl animate-in fade-in zoom-in-95">
+            <h3 className="text-lg font-bold tracking-tight text-foreground">
+              Delete {selectedIds.size} entries?
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              This can&apos;t be undone.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowBulkDeleteConfirm(false)}
+                disabled={isBulkDeleting}
+                className="rounded-xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={executeBulkDelete}
+                disabled={isBulkDeleting}
+                className="rounded-xl"
+              >
+                {isBulkDeleting ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -1284,6 +1346,9 @@ const RecordRowItem = React.memo(function RecordRowItem({
       data-testid="record-row"
       data-entry-id={entry.id}
       data-entry-kind={entry.kind}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       className="relative overflow-hidden rounded-xl bg-card transition-all touch-pan-y"
     >
       {/* Revealed Swipe Action Buttons (Mobile gesture) - ONLY rendered when isSwiped is true */}

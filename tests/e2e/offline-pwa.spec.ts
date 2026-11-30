@@ -91,7 +91,7 @@ test.describe("Offline App Shell & PWA (Prompt 11)", () => {
     await expect(page.getByText("Records").first()).toBeVisible();
 
     await page.goto("/insights");
-    await expect(page.getByText("Dashboard").first()).toBeVisible();
+    await expect(page.getByText("Insights").first()).toBeVisible();
 
     await page.goto("/new/income");
     await expect(page.getByPlaceholder("0.00").first()).toBeVisible();
@@ -125,7 +125,7 @@ test.describe("Offline App Shell & PWA (Prompt 11)", () => {
 
     // 6. Navigate to Insights offline
     await page.goto("/insights");
-    await expect(page.getByText("Dashboard").first()).toBeVisible();
+    await expect(page.getByText("Insights").first()).toBeVisible();
 
     // 7. Verify /offline fallback page loads for uncached states
     await page.goto("/offline");

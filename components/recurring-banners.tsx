@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Repeat, Check, ArrowRight, SkipForward, HandCoins, ChevronRight } from "lucide-react";
+import { Repeat, Check, ArrowRight, SkipForward, HandCoins, X } from "lucide-react";
 import { toast } from "sonner";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "@/lib/db/dexie";
 import {
   useRecurringRules,
   useCategories,
@@ -80,8 +82,44 @@ export function RecurringBanners({
     });
   }, [loans, loanPayments, currentToday, currency]);
 
+  // Dismissed due loans live query and optimistic state
+  const [localDismissed, setLocalDismissed] = React.useState<Set<string>>(new Set());
+
+  const rawDismissed = useLiveQuery(async () => {
+    const records = await db.meta.where("key").startsWith("dismissed_due_loan:").toArray();
+    return new Set(records.map((r) => r.key.replace("dismissed_due_loan:", "")));
+  }, []);
+
+  const visibleDueLoans = React.useMemo(() => {
+    const dismissed = rawDismissed ?? new Set<string>();
+    return dueLoans.filter((item) => {
+      const key = `${item.loanId}:${item.expectedDate}`;
+      return !dismissed.has(key) && !localDismissed.has(key);
+    });
+  }, [dueLoans, rawDismissed, localDismissed]);
+
+  const handleDismissLoan = async (
+    loanId: string,
+    expectedDate: string,
+    showToast = true,
+  ) => {
+    const key = `${loanId}:${expectedDate}`;
+    setLocalDismissed((prev) => new Set(prev).add(key));
+    try {
+      await db.meta.put({
+        key: `dismissed_due_loan:${key}`,
+        value: { loanId, expectedDate, dismissedAt: new Date().toISOString() },
+      });
+      if (showToast) {
+        toast("Alert dismissed");
+      }
+    } catch (err) {
+      console.error("Failed to dismiss due loan alert", err);
+    }
+  };
+
   // Only shown when something is due
-  if (dueRules.length === 0 && dueLoans.length === 0) {
+  if (dueRules.length === 0 && visibleDueLoans.length === 0) {
     return null;
   }
 
@@ -140,11 +178,12 @@ export function RecurringBanners({
       </div>
 
       {/* 1. Due Loans (US-4.3 & Prompt 15) */}
-      {dueLoans.map((item) => (
+      {visibleDueLoans.map((item) => (
         <Link
           key={item.loanId}
           href={createReturnUrl(item.href, currentUrl)}
           data-testid={`due-loan-${item.loanId}`}
+          onClick={() => handleDismissLoan(item.loanId, item.expectedDate, false)}
           className="flex items-start gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10 p-4 sm:p-5 shadow-xs transition-colors cursor-pointer group"
         >
           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
@@ -161,7 +200,18 @@ export function RecurringBanners({
               Money I lent • Tap to view loan
             </p>
           </div>
-          <ChevronRight className="size-4.5 text-muted-foreground shrink-0 mt-1 group-hover:translate-x-0.5 transition-transform" />
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleDismissLoan(item.loanId, item.expectedDate, true);
+            }}
+            className="flex size-10 shrink-0 items-center justify-center -mr-2 -mt-1 rounded-xl text-muted-foreground hover:text-foreground hover:bg-amber-500/15 transition-colors cursor-pointer"
+          >
+            <X className="size-4" />
+          </button>
         </Link>
       ))}
 

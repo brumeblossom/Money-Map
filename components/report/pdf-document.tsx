@@ -86,6 +86,22 @@ export function registerFonts() {
 
 registerFonts();
 
+export function getTotalValueFontSize(formattedAmount: string): number {
+  const len = formattedAmount.length;
+  if (len <= 10) return 12;
+  if (len <= 13) return 10;
+  if (len <= 16) return 8.5;
+  return 7.5;
+}
+
+export function getSingleAmountFontSize(formattedAmount: string): number {
+  const len = formattedAmount.length;
+  if (len <= 12) return 26;
+  if (len <= 15) return 22;
+  if (len <= 18) return 19;
+  return 16;
+}
+
 const styles = StyleSheet.create({
   page: {
     paddingTop: 36,
@@ -137,7 +153,8 @@ const styles = StyleSheet.create({
   totalCard: {
     flex: 1,
     backgroundColor: "#F7F6FC",
-    padding: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 5,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: "#E3E2E8",
@@ -319,7 +336,17 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
 
           <View style={styles.singleAmountBox}>
             <Text style={styles.totalLabel}>{snapshot.action.toUpperCase()}</Text>
-            <Text style={styles.singleAmount}>
+            <Text
+              style={[
+                styles.singleAmount,
+                {
+                  fontSize: getSingleAmountFontSize(
+                    formatMoney(snapshot.amount, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
               {formatMoney(snapshot.amount, snapshot.currency)}
             </Text>
             <Text style={{ fontSize: 9, color: "#64748b" }}>{snapshot.category}</Text>
@@ -390,13 +417,34 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
           <View style={styles.totalsGrid}>
             <View style={styles.totalCard}>
               <Text style={styles.totalLabel}>AMOUNT LENT</Text>
-              <Text style={styles.totalValue}>
+              <Text
+                style={[
+                  styles.totalValue,
+                  {
+                    fontSize: getTotalValueFontSize(
+                      formatMoney(snapshot.amountLent, snapshot.currency),
+                    ),
+                  },
+                ]}
+                wrap={false}
+              >
                 {formatMoney(snapshot.amountLent, snapshot.currency)}
               </Text>
             </View>
             <View style={styles.totalCard}>
               <Text style={styles.totalLabel}>RECEIVED SO FAR</Text>
-              <Text style={[styles.totalValue, styles.totalValueIncome]}>
+              <Text
+                style={[
+                  styles.totalValue,
+                  styles.totalValueIncome,
+                  {
+                    fontSize: getTotalValueFontSize(
+                      formatMoney(snapshot.receivedSoFar, snapshot.currency),
+                    ),
+                  },
+                ]}
+                wrap={false}
+              >
                 {formatMoney(snapshot.receivedSoFar, snapshot.currency)}
               </Text>
             </View>
@@ -406,7 +454,13 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
                 style={[
                   styles.totalValue,
                   snapshot.balanceLeft > 0 ? styles.totalValueExpense : styles.totalValueIncome,
+                  {
+                    fontSize: getTotalValueFontSize(
+                      formatMoney(snapshot.balanceLeft, snapshot.currency),
+                    ),
+                  },
                 ]}
+                wrap={false}
               >
                 {formatMoney(snapshot.balanceLeft, snapshot.currency)}
               </Text>
@@ -434,7 +488,7 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
 
           {snapshot.payments.length > 0 && (
             <View style={{ marginTop: 16 }}>
-              <Text style={styles.sectionTitle} minPresenceAhead={90}>Repayments</Text>
+              <Text style={styles.sectionTitle} minPresenceAhead={140}>Repayments</Text>
               <View style={styles.table}>
                 <View style={[styles.tableRow, styles.tableHeaderRow]} fixed>
                   <Text style={[styles.th, { width: "30%" }]}>Date</Text>
@@ -493,31 +547,83 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
         <View style={styles.totalsGrid}>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>INCOME</Text>
-            <Text style={[styles.totalValue, styles.totalValueIncome]}>
+            <Text
+              style={[
+                styles.totalValue,
+                styles.totalValueIncome,
+                {
+                  fontSize: getTotalValueFontSize(
+                    formatMoney(snapshot.totals.income, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
               {formatMoney(snapshot.totals.income, snapshot.currency)}
             </Text>
           </View>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>EXPENSES</Text>
-            <Text style={[styles.totalValue, styles.totalValueExpense]}>
+            <Text
+              style={[
+                styles.totalValue,
+                styles.totalValueExpense,
+                {
+                  fontSize: getTotalValueFontSize(
+                    formatMoney(snapshot.totals.expenses, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
               {formatMoney(snapshot.totals.expenses, snapshot.currency)}
             </Text>
           </View>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>GIVING</Text>
-            <Text style={styles.totalValue}>
+            <Text
+              style={[
+                styles.totalValue,
+                {
+                  fontSize: getTotalValueFontSize(
+                    formatMoney(snapshot.totals.giving, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
               {formatMoney(snapshot.totals.giving, snapshot.currency)}
             </Text>
           </View>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>LEFT OVER</Text>
-            <Text style={styles.totalValue}>
+            <Text
+              style={[
+                styles.totalValue,
+                {
+                  fontSize: getTotalValueFontSize(
+                    formatMoney(snapshot.totals.leftOver, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
               {formatMoney(snapshot.totals.leftOver, snapshot.currency)}
             </Text>
           </View>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>MONEY I LENT</Text>
-            <Text style={styles.totalValue}>
+            <Text
+              style={[
+                styles.totalValue,
+                {
+                  fontSize: getTotalValueFontSize(
+                    formatMoney(snapshot.totals.lentBalance, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
               {formatMoney(snapshot.totals.lentBalance, snapshot.currency)}
             </Text>
           </View>
@@ -543,7 +649,7 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
         {/* Entries Table */}
         {snapshot.entries.length > 0 && (
           <View>
-            <Text style={styles.sectionTitle} minPresenceAhead={90}>Entries</Text>
+            <Text style={styles.sectionTitle} minPresenceAhead={140}>Entries</Text>
             <View style={styles.table}>
               <View style={[styles.tableRow, styles.tableHeaderRow]} fixed>
                 <Text style={[styles.th, styles.colDate]}>Date</Text>
@@ -580,7 +686,7 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
         {/* Loans Table */}
         {snapshot.loans.length > 0 && (
           <View style={{ marginTop: 10 }}>
-            <Text style={styles.sectionTitle} minPresenceAhead={90}>Money I Lent</Text>
+            <Text style={styles.sectionTitle} minPresenceAhead={140}>Money I Lent</Text>
             <View style={styles.table}>
               <View style={[styles.tableRow, styles.tableHeaderRow]} fixed>
                 <Text style={[styles.th, styles.colBorrower]}>Borrower</Text>

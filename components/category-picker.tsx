@@ -135,6 +135,9 @@ export function CategoryPicker({
             className="h-10 rounded-xl"
             required={required}
           />
+          <p className="text-xs text-muted-foreground">
+            We&apos;ll save this to your categories.
+          </p>
         </div>
       )}
 

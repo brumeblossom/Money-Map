@@ -247,7 +247,7 @@ export function InsightsView() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Dashboard
+              Insights
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Financial insights, cash flow trends, and spending breakdown.

@@ -27,6 +27,46 @@ const precacheList: (PrecacheEntry | string)[] = [
   { url: "/fonts/PlusJakartaSans-Bold.ttf", revision: "1" },
 ];
 
+const CACHE_VERSION = "v24";
+const PAGES_HTML_CACHE = `pages-html-cache-${CACHE_VERSION}`;
+const PAGES_RSC_CACHE = `pages-rsc-cache-${CACHE_VERSION}`;
+
+// Plugin to ensure navigation responses are authentic, successful pages, never redirects, /welcome, or /auth/*
+const navigationCachePlugin = {
+  cacheWillUpdate: async ({
+    request,
+    response,
+  }: {
+    request: Request;
+    response: Response;
+  }) => {
+    if (!response || response.status !== 200) return null;
+    if (response.redirected) return null;
+
+    try {
+      const reqUrl = new URL(request.url);
+      const respUrl = new URL(response.url || request.url);
+
+      // Final URL path must strictly equal the requested path (no hidden client/server redirects)
+      if (reqUrl.pathname !== respUrl.pathname) return null;
+
+      // Never cache /welcome, /auth/* or redirected sign-in surfaces
+      if (
+        reqUrl.pathname === "/welcome" ||
+        reqUrl.pathname.startsWith("/auth/") ||
+        respUrl.pathname === "/welcome" ||
+        respUrl.pathname.startsWith("/auth/")
+      ) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+
+    return response;
+  },
+};
+
 const serwist = new Serwist({
   precacheEntries: precacheList,
   skipWaiting: true,
@@ -35,10 +75,14 @@ const serwist = new Serwist({
   runtimeCaching: [
     // 1. Navigation requests (PRD section 8): Network-first with 3s timeout, then cache, fallback to /offline
     {
-      matcher: ({ request }) => request.mode === "navigate",
+      matcher: ({ request, url: { pathname } }) =>
+        request.mode === "navigate" &&
+        pathname !== "/welcome" &&
+        !pathname.startsWith("/auth/"),
       handler: new NetworkFirst({
-        cacheName: "pages-html-cache",
+        cacheName: PAGES_HTML_CACHE,
         networkTimeoutSeconds: 3,
+        plugins: [navigationCachePlugin],
       }),
     },
     // 2. Next.js App Router RSC payloads
@@ -46,11 +90,14 @@ const serwist = new Serwist({
       matcher: ({ request, url: { pathname }, sameOrigin }) =>
         sameOrigin &&
         !pathname.startsWith("/api/") &&
+        !pathname.startsWith("/auth/") &&
+        pathname !== "/welcome" &&
         request.headers.get("RSC") === "1",
       handler: new NetworkFirst({
-        cacheName: "pages-rsc-cache",
+        cacheName: PAGES_RSC_CACHE,
         networkTimeoutSeconds: 3,
         plugins: [
+          navigationCachePlugin,
           new ExpirationPlugin({
             maxEntries: 64,
             maxAgeSeconds: 86400,
@@ -116,6 +163,24 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.map((key) => {
+          if (
+            (key.startsWith("pages-html-cache") && key !== PAGES_HTML_CACHE) ||
+            (key.startsWith("pages-rsc-cache") && key !== PAGES_RSC_CACHE)
+          ) {
+            return caches.delete(key);
+          }
+          return undefined;
+        }),
+      ),
+    ),
+  );
+});
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") {

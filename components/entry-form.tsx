@@ -18,6 +18,7 @@ import {
   createEntry,
   updateEntry,
   createCategory,
+  updateCategory,
   softDeleteEntry,
   listEntries,
   createLoan,
@@ -241,13 +242,32 @@ function StandardEntryForm({
       // Create custom category if "Other" was selected
       if (isOther) {
         const trimmedName = customCategoryName.trim();
-        const createdCat = await createCategory({
-          scope,
-          name: trimmedName,
-          slug: toSlug(trimmedName),
-          is_default: false,
+        const normalizedTarget = trimmedName.toLowerCase().replace(/\s+/g, " ");
+        const existingCats = await db.categories
+          .where("scope")
+          .equals(scope)
+          .filter((c) => c.deleted_at === null)
+          .toArray();
+
+        const match = existingCats.find((c) => {
+          const norm = c.name.trim().toLowerCase().replace(/\s+/g, " ");
+          return norm === normalizedTarget;
         });
-        finalCategoryId = createdCat.id;
+
+        if (match) {
+          finalCategoryId = match.id;
+          if (match.is_hidden) {
+            await updateCategory(match.id, { is_hidden: false });
+          }
+        } else {
+          const createdCat = await createCategory({
+            scope,
+            name: trimmedName,
+            slug: toSlug(trimmedName),
+            is_default: false,
+          });
+          finalCategoryId = createdCat.id;
+        }
       }
 
       // Validate with Zod schema
@@ -453,6 +473,7 @@ function StandardEntryForm({
 
         {/* 2. Category (Required) */}
         <CategoryPicker
+          id="category-select"
           scope={scope}
           value={categoryId}
           customName={customCategoryName}
@@ -697,13 +718,32 @@ function LentEntryForm({
 
       if (isOther) {
         const trimmedName = customCategoryName.trim();
-        const createdCat = await createCategory({
-          scope,
-          name: trimmedName,
-          slug: toSlug(trimmedName),
-          is_default: false,
+        const normalizedTarget = trimmedName.toLowerCase().replace(/\s+/g, " ");
+        const existingCats = await db.categories
+          .where("scope")
+          .equals(scope)
+          .filter((c) => c.deleted_at === null)
+          .toArray();
+
+        const match = existingCats.find((c) => {
+          const norm = c.name.trim().toLowerCase().replace(/\s+/g, " ");
+          return norm === normalizedTarget;
         });
-        finalCategoryId = createdCat.id;
+
+        if (match) {
+          finalCategoryId = match.id;
+          if (match.is_hidden) {
+            await updateCategory(match.id, { is_hidden: false });
+          }
+        } else {
+          const createdCat = await createCategory({
+            scope,
+            name: trimmedName,
+            slug: toSlug(trimmedName),
+            is_default: false,
+          });
+          finalCategoryId = createdCat.id;
+        }
       }
 
       // Validate with Zod schema
@@ -817,6 +857,7 @@ function LentEntryForm({
 
         {/* 3. Category (Required) */}
         <CategoryPicker
+          id="category-select"
           scope={scope}
           value={categoryId}
           customName={customCategoryName}

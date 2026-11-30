@@ -180,6 +180,9 @@ const styles = StyleSheet.create({
   totalValueExpense: {
     color: "#C2412D",
   },
+  totalValueSavings: {
+    color: "#B03A82",
+  },
   sectionTitle: {
     fontSize: 12,
     fontFamily: "Plus Jakarta Sans",
@@ -339,6 +342,7 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
             <Text
               style={[
                 styles.singleAmount,
+                snapshot.action === "Savings" ? { color: "#B03A82" } : {},
                 {
                   fontSize: getSingleAmountFontSize(
                     formatMoney(snapshot.amount, snapshot.currency),
@@ -368,7 +372,11 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
             {snapshot.counterparty ? (
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>
-                  {snapshot.action === "Income" ? "Source" : "Recipient"}
+                  {snapshot.action === "Savings"
+                    ? "Platform"
+                    : snapshot.action === "Income"
+                      ? "Source"
+                      : "Recipient"}
                 </Text>
                 <Text style={styles.detailValue}>{snapshot.counterparty}</Text>
               </View>
@@ -543,8 +551,8 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
           </View>
         </View>
 
-        {/* Totals */}
-        <View style={styles.totalsGrid}>
+        {/* Totals - 2 rows of 3 cards */}
+        <View style={[styles.totalsGrid, { marginBottom: 8 }]}>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>INCOME</Text>
             <Text
@@ -595,6 +603,26 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
               {formatMoney(snapshot.totals.giving, snapshot.currency)}
             </Text>
           </View>
+        </View>
+
+        <View style={styles.totalsGrid}>
+          <View style={styles.totalCard}>
+            <Text style={styles.totalLabel}>SAVINGS</Text>
+            <Text
+              style={[
+                styles.totalValue,
+                styles.totalValueSavings,
+                {
+                  fontSize: getTotalValueFontSize(
+                    formatMoney(snapshot.totals.savings ?? 0, snapshot.currency),
+                  ),
+                },
+              ]}
+              wrap={false}
+            >
+              {formatMoney(snapshot.totals.savings ?? 0, snapshot.currency)}
+            </Text>
+          </View>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>LEFT OVER</Text>
             <Text
@@ -630,18 +658,43 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
         </View>
 
         {/* Category Breakdown */}
-        {snapshot.categories.length > 0 && (
+        {snapshot.categories.filter((c) => c.action !== "savings").length > 0 && (
           <View style={{ marginBottom: 12 }}>
-            <Text style={styles.sectionTitle} minPresenceAhead={60}>Category Breakdown</Text>
+            <Text style={styles.sectionTitle} minPresenceAhead={60}>
+              {snapshot.categories.some((c) => c.action === "savings")
+                ? "Spending Categories"
+                : "Category Breakdown"}
+            </Text>
             <View style={styles.categoriesGrid}>
-              {snapshot.categories.map((c, i) => (
-                <View key={i} style={styles.categoryBadge} wrap={false}>
-                  <Text style={styles.categoryName}>{c.name}:</Text>
-                  <Text style={styles.categoryAmount}>
-                    {formatMoney(c.amount, snapshot.currency)} ({c.percentage}%)
-                  </Text>
-                </View>
-              ))}
+              {snapshot.categories
+                .filter((c) => c.action !== "savings")
+                .map((c, i) => (
+                  <View key={i} style={styles.categoryBadge} wrap={false}>
+                    <Text style={styles.categoryName}>{c.name}:</Text>
+                    <Text style={styles.categoryAmount}>
+                      {formatMoney(c.amount, snapshot.currency)} ({c.percentage}%)
+                    </Text>
+                  </View>
+                ))}
+            </View>
+          </View>
+        )}
+
+        {/* Savings Categories Breakdown */}
+        {snapshot.categories.filter((c) => c.action === "savings").length > 0 && (
+          <View style={{ marginBottom: 12 }}>
+            <Text style={styles.sectionTitle} minPresenceAhead={60}>Savings Categories</Text>
+            <View style={styles.categoriesGrid}>
+              {snapshot.categories
+                .filter((c) => c.action === "savings")
+                .map((c, i) => (
+                  <View key={i} style={styles.categoryBadge} wrap={false}>
+                    <Text style={styles.categoryName}>{c.name}:</Text>
+                    <Text style={styles.categoryAmount}>
+                      {formatMoney(c.amount, snapshot.currency)} ({c.percentage}%)
+                    </Text>
+                  </View>
+                ))}
             </View>
           </View>
         )}
@@ -670,9 +723,11 @@ export function ReportPdfDocument({ snapshot }: ReportPdfProps) {
                     style={[
                       styles.td,
                       styles.colAmount,
-                      entry.action === "Income"
-                        ? { color: "#1F8A63", fontFamily: "Plus Jakarta Sans", fontWeight: "bold" }
-                        : { color: "#C2412D", fontFamily: "Plus Jakarta Sans", fontWeight: "bold" },
+                      entry.action === "Savings"
+                        ? { color: "#B03A82", fontFamily: "Plus Jakarta Sans", fontWeight: "bold" }
+                        : entry.action === "Income"
+                          ? { color: "#1F8A63", fontFamily: "Plus Jakarta Sans", fontWeight: "bold" }
+                          : { color: "#C2412D", fontFamily: "Plus Jakarta Sans", fontWeight: "bold" },
                     ]}
                   >
                     {formatMoney(entry.amount, snapshot.currency)}

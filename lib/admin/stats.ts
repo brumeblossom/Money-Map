@@ -124,6 +124,7 @@ async function computeAnalyticsFallback(): Promise<AdminAnalytics> {
   let incomeMonth = 0;
   let expensesMonth = 0;
   let givingMonth = 0;
+  let savingsMonth = 0;
 
   for (const e of activeEntries) {
     const occurred = new Date(e.occurred_on);
@@ -134,6 +135,7 @@ async function computeAnalyticsFallback(): Promise<AdminAnalytics> {
       if (e.kind === "income") incomeMonth++;
       else if (e.kind === "expense") expensesMonth++;
       else if (e.kind === "giving") givingMonth++;
+      else if (e.kind === "savings") savingsMonth++;
     }
   }
 
@@ -212,8 +214,9 @@ async function computeAnalyticsFallback(): Promise<AdminAnalytics> {
       income: incomeMonth,
       expenses: expensesMonth,
       giving: givingMonth,
+      savings: savingsMonth,
       lent: lentMonth,
-      total: incomeMonth + expensesMonth + givingMonth + lentMonth,
+      total: incomeMonth + expensesMonth + givingMonth + savingsMonth + lentMonth,
     },
     avg_entries_per_active_user_30d: avgEntries,
     signups_per_week: weeklySignups,

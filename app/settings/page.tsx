@@ -423,6 +423,14 @@ export default function SettingsPage() {
           {/* Categories Card (max 5 with See all link) */}
           <CategoriesSettings limit={5} />
 
+          {/* Savings platforms Card (max 5 with See all link) */}
+          <CategoriesSettings
+            scope="savings_platform"
+            itemTypeLabel="platform"
+            limit={5}
+            seeAllTestId="settings-savings-platforms-link"
+          />
+
           {/* Repeating entries Card (max 5 with See all link) */}
           <div id="repeating-entries" className="rounded-xl border border-border bg-card p-5 shadow-xs">
             <div className="mb-4 space-y-1">

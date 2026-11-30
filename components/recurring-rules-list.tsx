@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Pause, Play, Trash2, Repeat, Pencil, X } from "lucide-react";
+import { Pause, Play, Trash2, Repeat, Pencil, X, PiggyBank } from "lucide-react";
 import { useRecurringRules, useCategories } from "@/lib/repo/hooks";
 import { updateRecurringRule, softDeleteRecurringRule } from "@/lib/repo";
 import type { RecurringRuleRow } from "@/lib/db/dexie";
@@ -126,7 +126,7 @@ export function RecurringRulesList({ currency = "NGN", limit }: RecurringRulesLi
         </div>
         <p className="text-sm font-medium text-foreground">No repeating entries yet</p>
         <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-          When you add an income, expense, or giving entry and set Repeats to Weekly or Monthly, it will appear here.
+          When you add an income, expense, giving, or savings entry and set Repeats to Weekly or Monthly, it will appear here.
         </p>
       </div>
     );
@@ -159,7 +159,13 @@ export function RecurringRulesList({ currency = "NGN", limit }: RecurringRulesLi
                 <span className="text-sm font-semibold text-foreground truncate">
                   {displayName}
                 </span>
-                <span className="text-xs text-muted-foreground shrink-0">
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                  {rule.kind === "savings" && (
+                    <PiggyBank
+                      data-testid="rule-savings-icon"
+                      className="size-3.5 text-money-savings-text"
+                    />
+                  )}
                   {kindLabel}
                 </span>
                 {rule.is_paused && (

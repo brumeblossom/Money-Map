@@ -88,6 +88,7 @@ export function ExportView() {
   const [includeIncome, setIncludeIncome] = React.useState(true);
   const [includeExpenses, setIncludeExpenses] = React.useState(true);
   const [includeGiving, setIncludeGiving] = React.useState(true);
+  const [includeSavings, setIncludeSavings] = React.useState(true);
   const [includeLent, setIncludeLent] = React.useState(true);
 
   // Hide descriptions and names switch
@@ -139,9 +140,10 @@ export function ExportView() {
     if (includeIncome) list.push("income");
     if (includeExpenses) list.push("expense");
     if (includeGiving) list.push("giving");
+    if (includeSavings) list.push("savings");
     if (includeLent) list.push("lent");
     return list;
-  }, [includeIncome, includeExpenses, includeGiving, includeLent]);
+  }, [includeIncome, includeExpenses, includeGiving, includeSavings, includeLent]);
 
   const handleDownloadPdf = async () => {
     if (activeKinds.length === 0) {
@@ -266,12 +268,19 @@ export function ExportView() {
             <input
               type="checkbox"
               data-testid="export-kind-all"
-              checked={includeIncome && includeExpenses && includeGiving && includeLent}
+              checked={
+                includeIncome &&
+                includeExpenses &&
+                includeGiving &&
+                includeSavings &&
+                includeLent
+              }
               onChange={(e) => {
                 const val = e.target.checked;
                 setIncludeIncome(val);
                 setIncludeExpenses(val);
                 setIncludeGiving(val);
+                setIncludeSavings(val);
                 setIncludeLent(val);
               }}
               className="size-4 rounded border-border text-primary accent-primary"
@@ -309,6 +318,16 @@ export function ExportView() {
               className="size-4 rounded border-border text-primary accent-primary"
             />
             <span>Giving</span>
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-border/50 bg-background p-2.5 text-xs font-medium cursor-pointer hover:bg-muted/30">
+            <input
+              type="checkbox"
+              data-testid="export-kind-savings"
+              checked={includeSavings}
+              onChange={(e) => setIncludeSavings(e.target.checked)}
+              className="size-4 rounded border-border text-primary accent-primary"
+            />
+            <span>Savings</span>
           </label>
           <label className="flex items-center gap-2 rounded-xl border border-border/50 bg-background p-2.5 text-xs font-medium cursor-pointer hover:bg-muted/30">
             <input

@@ -80,6 +80,7 @@ export function buildPeriodReport({
   const includeIncome = kinds.includes("income");
   const includeExpense = kinds.includes("expense") || kinds.includes("expenses");
   const includeGiving = kinds.includes("giving");
+  const includeSavings = kinds.includes("savings");
   const includeLent = kinds.includes("lent");
 
   // Filter entries in range [periodStart, periodEnd]
@@ -89,6 +90,7 @@ export function buildPeriodReport({
     if (e.kind === "income" && !includeIncome) return false;
     if (e.kind === "expense" && !includeExpense) return false;
     if (e.kind === "giving" && !includeGiving) return false;
+    if (e.kind === "savings" && !includeSavings) return false;
     return true;
   });
 
@@ -99,33 +101,49 @@ export function buildPeriodReport({
   let incomeTotal = 0;
   let expenseTotal = 0;
   let givingTotal = 0;
+  let savingsTotal = 0;
 
   const categoryTotals = new Map<
     string,
-    { name: string; action: "income" | "expenses" | "giving"; amount: number }
+    { name: string; action: "income" | "expenses" | "giving" | "savings"; amount: number; count: number }
   >();
 
   const reportEntries = validEntries.map((e) => {
-    const actionLabel: "Income" | "Expenses" | "Giving" =
-      e.kind === "income" ? "Income" : e.kind === "giving" ? "Giving" : "Expenses";
+    const actionLabel: "Income" | "Expenses" | "Giving" | "Savings" =
+      e.kind === "income"
+        ? "Income"
+        : e.kind === "giving"
+          ? "Giving"
+          : e.kind === "savings"
+            ? "Savings"
+            : "Expenses";
 
     if (e.kind === "income") incomeTotal += e.amount_minor;
     else if (e.kind === "expense") expenseTotal += e.amount_minor;
     else if (e.kind === "giving") givingTotal += e.amount_minor;
+    else if (e.kind === "savings") savingsTotal += e.amount_minor;
 
     const catName = categoryMap.get(e.category_id) || "Uncategorised";
     const catKey = `${e.kind}:${catName}`;
     const existing = categoryTotals.get(catKey);
-    const actionKind: "income" | "expenses" | "giving" =
-      e.kind === "income" ? "income" : e.kind === "giving" ? "giving" : "expenses";
+    const actionKind: "income" | "expenses" | "giving" | "savings" =
+      e.kind === "income"
+        ? "income"
+        : e.kind === "giving"
+          ? "giving"
+          : e.kind === "savings"
+            ? "savings"
+            : "expenses";
 
     if (existing) {
       existing.amount += e.amount_minor;
+      existing.count += 1;
     } else {
       categoryTotals.set(catKey, {
         name: catName,
         action: actionKind,
         amount: e.amount_minor,
+        count: 1,
       });
     }
 
@@ -140,11 +158,16 @@ export function buildPeriodReport({
     };
   });
 
-  // Calculate category percentages relative to total spending (expenses + giving) or income
+  // Calculate category percentages relative to total spending (expenses + giving), income, or savings
   const totalSpend = expenseTotal + givingTotal;
   const categoriesList = Array.from(categoryTotals.values())
     .map((c) => {
-      const base = c.action === "income" ? incomeTotal : totalSpend;
+      const base =
+        c.action === "income"
+          ? incomeTotal
+          : c.action === "savings"
+            ? savingsTotal
+            : totalSpend;
       const percentage = base > 0 ? Math.round((c.amount / base) * 100) : 0;
       return {
         ...c,
@@ -214,7 +237,7 @@ export function buildPeriodReport({
     }
   }
 
-  const leftOver = incomeTotal - expenseTotal - givingTotal;
+  const leftOver = incomeTotal - expenseTotal - givingTotal - savingsTotal;
 
   return {
     type: "period",
@@ -229,6 +252,7 @@ export function buildPeriodReport({
       income: incomeTotal,
       expenses: expenseTotal,
       giving: givingTotal,
+      savings: savingsTotal,
       leftOver,
       lentBalance: lentBalanceTotal,
     },
@@ -264,8 +288,14 @@ export function buildSingleEntryReport({
   hideDetails,
   repeats = "No",
 }: BuildSingleEntryReportParams): SingleEntryReportSnapshot {
-  const actionLabel: "Income" | "Expenses" | "Giving" =
-    entry.kind === "income" ? "Income" : entry.kind === "giving" ? "Giving" : "Expenses";
+  const actionLabel: "Income" | "Expenses" | "Giving" | "Savings" =
+    entry.kind === "income"
+      ? "Income"
+      : entry.kind === "giving"
+        ? "Giving"
+        : entry.kind === "savings"
+          ? "Savings"
+          : "Expenses";
 
   return {
     type: "single_entry",

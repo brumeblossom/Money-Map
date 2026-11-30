@@ -40,17 +40,19 @@ describe("Calculation Engine (PRD Section 5)", () => {
         moneyIn: 0,
         expenses: 0,
         giving: 0,
+        savings: 0,
         moneyOut: 0,
         leftOver: 0,
       });
     });
 
-    it("calculates moneyIn, expenses, giving, moneyOut and leftOver correctly", () => {
+    it("calculates moneyIn, expenses, giving, savings, moneyOut and leftOver correctly", () => {
       const entries = [
         { kind: "income" as const, amount_minor: 15000000, occurred_on: "2026-10-05", deleted_at: null },
         { kind: "income" as const, amount_minor: 5000000, occurred_on: "2026-10-15", deleted_at: null },
         { kind: "expense" as const, amount_minor: 6000000, occurred_on: "2026-10-10", deleted_at: null },
         { kind: "giving" as const, amount_minor: 2000000, occurred_on: "2026-10-12", deleted_at: null },
+        { kind: "savings" as const, amount_minor: 3000000, occurred_on: "2026-10-14", deleted_at: null },
         // Ignored: outside period
         { kind: "expense" as const, amount_minor: 9999999, occurred_on: "2026-09-30", deleted_at: null },
         // Ignored: soft-deleted
@@ -61,8 +63,9 @@ describe("Calculation Engine (PRD Section 5)", () => {
       expect(totals.moneyIn).toBe(20000000); // 15000000 + 5000000
       expect(totals.expenses).toBe(6000000);
       expect(totals.giving).toBe(2000000);
-      expect(totals.moneyOut).toBe(8000000);  // 6000000 + 2000000
-      expect(totals.leftOver).toBe(12000000); // 20000000 - 8000000
+      expect(totals.savings).toBe(3000000);
+      expect(totals.moneyOut).toBe(11000000);  // 6000000 + 2000000 + 3000000
+      expect(totals.leftOver).toBe(9000000);  // 20000000 - 11000000
     });
 
     it("strictly uses occurred_on (not created_at) so an entry dated last month belongs to last month", () => {

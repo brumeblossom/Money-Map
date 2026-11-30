@@ -17,6 +17,7 @@ export interface CashFlowChartItem {
   label: string;
   income: number;
   expenses: number;
+  savings?: number;
 }
 
 export interface CashFlowChartProps {
@@ -70,6 +71,13 @@ export function CashFlowChart({ data, currency }: CashFlowChartProps) {
           dataKey="expenses"
           name="Expenses"
           fill="var(--money-expense)"
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={false}
+        />
+        <Bar
+          dataKey="savings"
+          name="Savings"
+          fill="var(--money-savings)"
           radius={[4, 4, 0, 0]}
           isAnimationActive={false}
         />

@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/format";
 import type { LucideIcon } from "lucide-react";
 
 export interface ActionCardProps {
-  label: "Income" | "Expenses" | "Giving" | "Money I lent" | "Money in" | "Money out";
+  label: "Income" | "Expenses" | "Giving" | "Savings" | "Money I lent" | "Money in" | "Money out";
   amountMinor: number;
   currency?: string;
   icon: LucideIcon;
@@ -36,14 +36,17 @@ export function ActionCard({
   const isIncome = label === "Income" || label === "Money in";
   const isExpenses = label === "Expenses" || label === "Money out";
   const isGiving = label === "Giving";
+  const isSavings = label === "Savings";
 
   const colorStyles = isIncome
-    ? "hover:border-money-income/40 hover:bg-money-income/5 text-money-income"
+    ? "border-money-income/35 bg-money-income/[0.07] dark:bg-money-income/[0.12] dark:border-money-income/40 hover:border-money-income/60 hover:bg-money-income/[0.11] dark:hover:bg-money-income/[0.18] hover:shadow-[0_10px_24px_-8px_var(--color-money-income)]/45 text-money-income"
     : isExpenses
-      ? "hover:border-money-expense/40 hover:bg-money-expense/5 text-money-expense-text"
+      ? "border-money-expense/35 bg-money-expense/[0.07] dark:bg-money-expense/[0.12] dark:border-money-expense/40 hover:border-money-expense/60 hover:bg-money-expense/[0.11] dark:hover:bg-money-expense/[0.18] hover:shadow-[0_10px_24px_-8px_var(--color-money-expense)]/45 text-money-expense-text"
       : isGiving
-        ? "hover:border-money-giving/40 hover:bg-money-giving/5 text-money-giving-text"
-        : "hover:border-money-lent/40 hover:bg-money-lent/5 text-money-lent-text";
+        ? "border-money-giving/35 bg-money-giving/[0.07] dark:bg-money-giving/[0.12] dark:border-money-giving/40 hover:border-money-giving/60 hover:bg-money-giving/[0.11] dark:hover:bg-money-giving/[0.18] hover:shadow-[0_10px_24px_-8px_var(--color-money-giving)]/45 text-money-giving-text"
+        : isSavings
+          ? "border-money-savings/35 bg-money-savings/[0.07] dark:bg-money-savings/[0.12] dark:border-money-savings/40 hover:border-money-savings/60 hover:bg-money-savings/[0.11] dark:hover:bg-money-savings/[0.18] hover:shadow-[0_10px_24px_-8px_var(--color-money-savings)]/45 text-money-savings-text"
+          : "border-money-lent/35 bg-money-lent/[0.07] dark:bg-money-lent/[0.12] dark:border-money-lent/40 hover:border-money-lent/60 hover:bg-money-lent/[0.11] dark:hover:bg-money-lent/[0.18] hover:shadow-[0_10px_24px_-8px_var(--color-money-lent)]/45 text-money-lent-text";
 
   const iconBgStyles = isIncome
     ? "bg-money-income/16 text-money-income"
@@ -51,7 +54,9 @@ export function ActionCard({
       ? "bg-money-expense/16 text-money-expense-text"
       : isGiving
         ? "bg-money-giving/16 text-money-giving-text"
-        : "bg-money-lent/16 text-money-lent-text";
+        : isSavings
+          ? "bg-money-savings/16 text-money-savings-text"
+          : "bg-money-lent/16 text-money-lent-text";
 
   const formattedAmount = formatMoney(amountMinor, currency);
 
@@ -67,7 +72,7 @@ export function ActionCard({
     <div
       data-testid={testId}
       className={cn(
-        "@container group relative flex min-h-[130px] h-full min-w-0 flex-col justify-between rounded-2xl border border-border/70 bg-card p-3.5 sm:p-4 shadow-xs transition-all duration-200 active:scale-[0.98] overflow-hidden",
+        "@container group relative flex min-h-[130px] h-full min-w-0 flex-col justify-between rounded-2xl border p-3.5 sm:p-4 shadow-xs transition-all duration-200 ease-out sm:hover:-translate-y-0.5 motion-reduce:transform-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 active:scale-[0.98] overflow-hidden",
         colorStyles,
         className,
       )}
@@ -89,7 +94,7 @@ export function ActionCard({
       <div className="relative z-10 flex items-center justify-between pointer-events-none">
         <div
           className={cn(
-            "flex size-10 items-center justify-center rounded-xl transition-transform group-hover:scale-105 shrink-0",
+            "flex size-10 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 shrink-0",
             iconBgStyles,
           )}
         >

@@ -194,7 +194,7 @@ describe("Local Data Layer (Dexie Repository & Outbox)", () => {
     expect(userCat.user_id).toBe(testUserId);
   });
 
-  it("seedDefaultCategories inserts all 4 scopes and runs twice without duplicates (idempotent)", async () => {
+  it("seedDefaultCategories inserts all scopes and runs twice without duplicates (idempotent)", async () => {
     // First run
     const firstSeed = await seedDefaultCategories(testDb);
 
@@ -202,6 +202,8 @@ describe("Local Data Layer (Dexie Repository & Outbox)", () => {
       DEFAULT_CATEGORIES.income.length +
       DEFAULT_CATEGORIES.expense.length +
       DEFAULT_CATEGORIES.giving.length +
+      DEFAULT_CATEGORIES.savings.length +
+      DEFAULT_CATEGORIES.savings_platform.length +
       DEFAULT_CATEGORIES.lent.length;
 
     expect(firstSeed).toHaveLength(expectedTotalCount);

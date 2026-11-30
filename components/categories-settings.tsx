@@ -29,18 +29,42 @@ const ACTION_TABS: { scope: CategoryScope; label: string }[] = [
   { scope: "income", label: "Income" },
   { scope: "expense", label: "Expenses" },
   { scope: "giving", label: "Giving" },
+  { scope: "savings", label: "Savings" },
   { scope: "lent", label: "Lending" },
 ];
 
 export interface CategoriesSettingsProps {
   initialScope?: CategoryScope;
+  scope?: CategoryScope;
   limit?: number;
+  title?: string;
+  description?: string;
+  seeAllHref?: string;
+  seeAllTestId?: string;
+  itemTypeLabel?: "category" | "platform";
 }
 
-export function CategoriesSettings({ initialScope = "income", limit }: CategoriesSettingsProps = {}) {
-  const [activeScope, setActiveScope] = React.useState<CategoryScope>(initialScope);
+export function CategoriesSettings({
+  initialScope = "income",
+  scope,
+  limit,
+  title,
+  description,
+  seeAllHref,
+  seeAllTestId,
+  itemTypeLabel = "category",
+}: CategoriesSettingsProps = {}) {
+  const isPlatform = itemTypeLabel === "platform" || scope === "savings_platform";
+  const [internalScope, setInternalScope] = React.useState<CategoryScope>(initialScope);
+  const activeScope = scope ?? internalScope;
+  const setActiveScope = (s: CategoryScope) => setInternalScope(s);
+
   const [newCategoryName, setNewCategoryName] = React.useState("");
   const [isAdding, setIsAdding] = React.useState(false);
+
+  const noun = isPlatform ? "Platform" : "Category";
+  const nounLower = isPlatform ? "platform" : "category";
+  const nounPluralLower = isPlatform ? "platforms" : "categories";
 
   // Rename state
   const [editingCategoryId, setEditingCategoryId] = React.useState<string | null>(null);
@@ -60,13 +84,13 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
     return limit ? categories.slice(0, limit) : categories;
   }, [categories, limit]);
 
-  // Add category
+  // Add category / platform
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newCategoryName.trim();
     if (!trimmed) return;
     if (trimmed.length > 40) {
-      toast.error("Category name must be 40 characters or less");
+      toast.error(`${noun} name must be 40 characters or less`);
       return;
     }
 
@@ -74,7 +98,7 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
       (c) => c.name.toLowerCase() === trimmed.toLowerCase(),
     );
     if (duplicate) {
-      toast.error(`A category named "${trimmed}" already exists`);
+      toast.error(`A ${nounLower} named "${trimmed}" already exists`);
       return;
     }
 
@@ -88,10 +112,10 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
         sort_order: categories.length,
       });
       setNewCategoryName("");
-      toast.success(`Category "${trimmed}" added`);
+      toast.success(`${noun} "${trimmed}" added`);
     } catch (err) {
-      console.error("Failed to add category", err);
-      toast.error("Failed to add category");
+      console.error(`Failed to add ${nounLower}`, err);
+      toast.error(`Failed to add ${nounLower}`);
     } finally {
       setIsAdding(false);
     }
@@ -107,11 +131,11 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
   const handleSaveRename = async (cat: CategoryRow) => {
     const trimmed = editingName.trim();
     if (!trimmed) {
-      toast.error("Category name cannot be empty");
+      toast.error(`${noun} name cannot be empty`);
       return;
     }
     if (trimmed.length > 40) {
-      toast.error("Category name must be 40 characters or less");
+      toast.error(`${noun} name must be 40 characters or less`);
       return;
     }
 
@@ -119,17 +143,17 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
       (c) => c.id !== cat.id && c.name.toLowerCase() === trimmed.toLowerCase(),
     );
     if (duplicate) {
-      toast.error(`A category named "${trimmed}" already exists`);
+      toast.error(`A ${nounLower} named "${trimmed}" already exists`);
       return;
     }
 
     try {
       await updateCategory(cat.id, { name: trimmed });
-      toast.success("Category renamed");
+      toast.success(`${noun} renamed`);
       setEditingCategoryId(null);
     } catch (err) {
-      console.error("Failed to rename category", err);
-      toast.error("Failed to rename category");
+      console.error(`Failed to rename ${nounLower}`, err);
+      toast.error(`Failed to rename ${nounLower}`);
     }
   };
 
@@ -143,8 +167,8 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
           : `"${cat.name}" is now hidden from pickers`,
       );
     } catch (err) {
-      console.error("Failed to toggle category visibility", err);
-      toast.error("Failed to update category");
+      console.error(`Failed to toggle ${nounLower} visibility`, err);
+      toast.error(`Failed to update ${nounLower}`);
     }
   };
 
@@ -152,30 +176,38 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
   const [categoryToDelete, setCategoryToDelete] = React.useState<CategoryRow | null>(null);
   const [isDeletingCategory, setIsDeletingCategory] = React.useState(false);
 
-  // Trigger category delete check
+  // Trigger delete check
   const handleDeleteCategory = async (cat: CategoryRow) => {
     if (cat.is_default) {
-      toast.error("Default categories can be hidden, not deleted");
+      toast.error(`Default ${nounPluralLower} can be hidden, not deleted`);
       return;
     }
 
-    // Check if category is used by any existing entries or active loans
-    const [entriesCount, loansCount] = await Promise.all([
-      db.entries
-        .where("category_id")
-        .equals(cat.id)
+    // Check if item is used by any existing entries or active loans
+    let usedCount = 0;
+    if (isPlatform) {
+      usedCount = await db.entries
+        .where("counterparty")
+        .equals(cat.name)
         .filter((e) => e.deleted_at === null)
-        .count(),
-      db.loans
-        .filter((l) => l.category_id === cat.id && l.deleted_at === null)
-        .count(),
-    ]);
-
-    const usedCount = entriesCount + loansCount;
+        .count();
+    } else {
+      const [entriesCount, loansCount] = await Promise.all([
+        db.entries
+          .where("category_id")
+          .equals(cat.id)
+          .filter((e) => e.deleted_at === null)
+          .count(),
+        db.loans
+          .filter((l) => l.category_id === cat.id && l.deleted_at === null)
+          .count(),
+      ]);
+      usedCount = entriesCount + loansCount;
+    }
 
     if (usedCount > 0) {
       toast.error(
-        `Category is used in ${usedCount} ${
+        `${noun} is used in ${usedCount} ${
           usedCount === 1 ? "entry" : "entries"
         }. Hide it instead.`,
         {
@@ -196,11 +228,11 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
     try {
       setIsDeletingCategory(true);
       await softDeleteCategory(categoryToDelete.id);
-      toast.success(`Category "${categoryToDelete.name}" deleted`);
+      toast.success(`${noun} "${categoryToDelete.name}" deleted`);
       setCategoryToDelete(null);
     } catch (err) {
-      console.error("Failed to delete category", err);
-      toast.error("Failed to delete category");
+      console.error(`Failed to delete ${nounLower}`, err);
+      toast.error(`Failed to delete ${nounLower}`);
     } finally {
       setIsDeletingCategory(false);
     }
@@ -275,63 +307,81 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
     }
   };
 
+  const displayTitle = title || (isPlatform ? "Savings platforms" : "Categories");
+  const displayDescription =
+    description ||
+    (isPlatform
+      ? "Add, rename, reorder, or hide platforms. Hidden platforms remain on old entries."
+      : "Add, rename, reorder, or hide categories for each action. Hidden categories remain on old entries.");
+  const finalSeeAllHref =
+    seeAllHref ||
+    (isPlatform
+      ? "/settings/platforms?from=%2Fsettings"
+      : `/settings/categories?group=${activeScope}&from=%2Fsettings`);
+  const finalSeeAllTestId =
+    seeAllTestId || (isPlatform ? "platforms-see-all-link" : "categories-see-all-link");
+
   return (
-    <div id="categories" className="rounded-xl border border-border bg-card p-5 shadow-xs">
+    <div id={isPlatform ? "savings-platforms" : "categories"} className="rounded-xl border border-border bg-card p-5 shadow-xs">
       <div className="mb-4 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-foreground">Categories</h3>
+          <h3 className="text-base font-semibold text-foreground">{displayTitle}</h3>
           {limit && (
             <Link
-              href={`/settings/categories?group=${activeScope}&from=%2Fsettings`}
-              data-testid="categories-see-all-link"
+              href={finalSeeAllHref}
+              data-testid={finalSeeAllTestId}
               className="text-xs font-semibold text-primary hover:underline shrink-0"
             >
               See all
             </Link>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Add, rename, reorder, or hide categories for each action. Hidden categories remain on old entries.
-        </p>
+        <p className="text-xs text-muted-foreground">{displayDescription}</p>
       </div>
 
-      {/* Action Tabs: Income | Expenses | Giving */}
-      <div className="flex items-center gap-1.5 rounded-xl bg-muted p-1 sm:w-80 mb-4">
-        {ACTION_TABS.map((tab) => (
-          <button
-            key={tab.scope}
-            type="button"
-            data-testid={`category-tab-${tab.scope}`}
-            onClick={() => {
-              setActiveScope(tab.scope);
-              setEditingCategoryId(null);
-            }}
-            className={cn(
-              "flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer",
-              activeScope === tab.scope
-                ? "bg-secondary text-secondary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Action Tabs: Income | Expenses | Giving | Savings | Lending (only when not locked to platform/scope) */}
+      {!isPlatform && !scope && (
+        <div className="flex items-center gap-1.5 rounded-xl bg-muted p-1 sm:w-96 mb-4 overflow-x-auto">
+          {ACTION_TABS.map((tab) => (
+            <button
+              key={tab.scope}
+              type="button"
+              data-testid={`category-tab-${tab.scope}`}
+              onClick={() => {
+                setActiveScope(tab.scope);
+                setEditingCategoryId(null);
+              }}
+              className={cn(
+                "flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap px-2",
+                activeScope === tab.scope
+                  ? "bg-secondary text-secondary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Add Category Form */}
+      {/* Add Category / Platform Form */}
       <form onSubmit={handleAddCategory} className="flex items-center gap-2 mb-4">
         <input
           type="text"
-          data-testid="add-category-input"
+          data-testid={isPlatform ? "add-platform-input" : "add-category-input"}
           value={newCategoryName}
           onChange={(e) => setNewCategoryName(e.target.value)}
-          placeholder={`Add new ${ACTION_TABS.find((t) => t.scope === activeScope)?.label.toLowerCase()} category...`}
+          placeholder={
+            isPlatform
+              ? "Add new platform..."
+              : `Add new ${ACTION_TABS.find((t) => t.scope === activeScope)?.label.toLowerCase()} category...`
+          }
           maxLength={40}
           className="flex-1 rounded-xl border border-input bg-background px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <button
           type="submit"
-          data-testid="add-category-btn"
+          data-testid={isPlatform ? "add-platform-btn" : "add-category-btn"}
           disabled={isAdding || !newCategoryName.trim()}
           className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 transition disabled:opacity-50 cursor-pointer shrink-0"
         >
@@ -340,14 +390,14 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
         </button>
       </form>
 
-      {/* Categories List */}
+      {/* Categories / Platforms List */}
       <div
-        data-testid="categories-list"
+        data-testid={isPlatform ? "platforms-list" : "categories-list"}
         className="divide-y divide-border/60 rounded-xl border border-border bg-background/50 overflow-hidden"
       >
         {displayedCategories.length === 0 ? (
           <div className="p-4 text-center text-xs text-muted-foreground">
-            No categories found for this action.
+            No {nounPluralLower} found.
           </div>
         ) : (
           displayedCategories.map((cat, index) => {
@@ -356,7 +406,7 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
             return (
               <div
                 key={cat.id}
-                data-testid={`category-item-${cat.id}`}
+                data-testid={isPlatform ? `platform-item-${cat.id}` : `category-item-${cat.id}`}
                 draggable={!isEditing}
                 onDragStart={() => handleDragStart(index)}
                 onDragOver={handleDragOver}
@@ -518,7 +568,7 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
         )}
       </div>
 
-      {/* Category Delete Confirmation Modal */}
+      {/* Category / Platform Delete Confirmation Modal */}
       {categoryToDelete && (
         <div
           role="dialog"
@@ -527,10 +577,10 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
         >
           <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl space-y-4">
             <h3 className="text-lg font-semibold text-foreground">
-              Delete category?
+              Delete {nounLower}?
             </h3>
             <p className="text-sm text-muted-foreground">
-              Category &quot;{categoryToDelete.name}&quot; will be permanently deleted.
+              {noun} &quot;{categoryToDelete.name}&quot; will be permanently deleted.
             </p>
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
@@ -544,7 +594,7 @@ export function CategoriesSettings({ initialScope = "income", limit }: Categorie
               <button
                 type="button"
                 disabled={isDeletingCategory}
-                data-testid="confirm-delete-category-btn"
+                data-testid={isPlatform ? "confirm-delete-platform-btn" : "confirm-delete-category-btn"}
                 onClick={confirmDeleteCategory}
                 className="rounded-xl bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 transition-colors cursor-pointer"
               >

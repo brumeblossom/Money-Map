@@ -31,6 +31,7 @@ import {
   incomeFormSchema,
   expenseFormSchema,
   givingFormSchema,
+  savingsFormSchema,
   loanFormSchema,
 } from "@/lib/schemas";
 import {
@@ -87,7 +88,7 @@ export function EntryForm({
   }, [onClose, router, returnTo]);
 
   const isValidAction =
-    action === "income" || action === "expense" || action === "giving" || action === "lent";
+    action === "income" || action === "expense" || action === "giving" || action === "savings" || action === "lent";
 
   if (!isValidAction) {
     return (
@@ -107,7 +108,7 @@ export function EntryForm({
 
   return (
     <StandardEntryForm
-      action={action as "income" | "expense" | "giving"}
+      action={action as "income" | "expense" | "giving" | "savings"}
       initialEntry={initialEntry}
       initialValues={initialValues}
       recurringRuleIdToAdvance={recurringRuleIdToAdvance}
@@ -130,7 +131,7 @@ function StandardEntryForm({
   currency,
   onSaveSuccess,
 }: {
-  action: "income" | "expense" | "giving";
+  action: "income" | "expense" | "giving" | "savings";
   initialEntry?: EntryRow;
   initialValues?: {
     amount_minor?: number;
@@ -164,6 +165,7 @@ function StandardEntryForm({
   const [counterparty, setCounterparty] = React.useState<string>(
     initialEntry?.counterparty ?? initialValues?.counterparty ?? "",
   );
+  const [customPlatformName, setCustomPlatformName] = React.useState<string>("");
   const [repeats, setRepeats] = React.useState<"No" | "Weekly" | "Monthly">(
     initialValues?.repeats ?? "No",
   );
@@ -238,6 +240,42 @@ function StandardEntryForm({
 
     try {
       let finalCategoryId = categoryId;
+      let finalCounterparty = counterparty.trim();
+
+      // Create custom platform if "Other" was selected for platform in Savings
+      if (action === "savings" && counterparty === OTHER_CATEGORY_VALUE) {
+        const trimmedPlatform = customPlatformName.trim();
+        if (trimmedPlatform) {
+          const normTarget = trimmedPlatform.toLowerCase().replace(/\s+/g, " ");
+          const existingPlatforms = await db.categories
+            .where("scope")
+            .equals("savings_platform")
+            .filter((c) => c.deleted_at === null)
+            .toArray();
+
+          const match = existingPlatforms.find((p) => {
+            const norm = p.name.trim().toLowerCase().replace(/\s+/g, " ");
+            return norm === normTarget;
+          });
+
+          if (match) {
+            finalCounterparty = match.name;
+            if (match.is_hidden) {
+              await updateCategory(match.id, { is_hidden: false });
+            }
+          } else {
+            await createCategory({
+              scope: "savings_platform",
+              name: trimmedPlatform,
+              slug: toSlug(trimmedPlatform),
+              is_default: false,
+            });
+            finalCounterparty = trimmedPlatform;
+          }
+        } else {
+          finalCounterparty = "";
+        }
+      }
 
       // Create custom category if "Other" was selected
       if (isOther) {
@@ -281,14 +319,19 @@ function StandardEntryForm({
       if (action === "income") {
         incomeFormSchema.parse({
           ...basePayload,
-          counterparty: counterparty.trim() || null,
+          counterparty: finalCounterparty || null,
         });
       } else if (action === "expense") {
         expenseFormSchema.parse(basePayload);
       } else if (action === "giving") {
         givingFormSchema.parse({
           ...basePayload,
-          counterparty: counterparty.trim() || null,
+          counterparty: finalCounterparty || null,
+        });
+      } else if (action === "savings") {
+        savingsFormSchema.parse({
+          ...basePayload,
+          counterparty: finalCounterparty || null,
         });
       }
 
@@ -305,7 +348,7 @@ function StandardEntryForm({
           category_id: finalCategoryId,
           amount_minor: amountMinor,
           occurred_on: date,
-          counterparty: counterparty.trim() || null,
+          counterparty: finalCounterparty || null,
           description: description.trim() || null,
         });
 
@@ -319,7 +362,7 @@ function StandardEntryForm({
             frequency,
             amount_minor: amountMinor,
             category_id: finalCategoryId,
-            counterparty: counterparty.trim() || null,
+            counterparty: finalCounterparty || null,
             description: description.trim() || null,
             next_due_on,
             is_paused: false,
@@ -362,7 +405,7 @@ function StandardEntryForm({
           category_id: finalCategoryId,
           amount_minor: amountMinor,
           occurred_on: date,
-          counterparty: counterparty.trim() || null,
+          counterparty: finalCounterparty || null,
           description: description.trim() || null,
         });
 
@@ -376,7 +419,7 @@ function StandardEntryForm({
             frequency,
             amount_minor: amountMinor,
             category_id: finalCategoryId,
-            counterparty: counterparty.trim() || null,
+            counterparty: finalCounterparty || null,
             description: description.trim() || null,
             next_due_on,
             is_paused: false,
@@ -432,8 +475,17 @@ function StandardEntryForm({
   };
 
   const baseTitle =
-    action === "income" ? "Income" : action === "expense" ? "Expenses" : "Giving";
+    action === "income" ? "Income" : action === "expense" ? "Expenses" : action === "giving" ? "Giving" : "Savings";
   const actionTitle = initialEntry ? `Edit ${baseTitle}` : baseTitle;
+
+  const currencyUnitName =
+    currency === "USD"
+      ? "dollar"
+      : currency === "GBP"
+        ? "pound"
+        : currency === "EUR"
+          ? "euro"
+          : "naira";
 
   return (
     <form onSubmit={handleSave} className="flex h-full max-h-full flex-col overflow-hidden">
@@ -463,7 +515,18 @@ function StandardEntryForm({
         {/* 1. Amount (Required) */}
         <AmountField
           id="amount-input"
-          label="Amount"
+          label={
+            action === "savings" ? (
+              <span className="flex items-center gap-1.5 flex-wrap">
+                <span>Amount</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  · Enter the {currencyUnitName} amount you put in
+                </span>
+              </span>
+            ) : (
+              "Amount"
+            )
+          }
           value={amountMinor}
           onChange={(val) => setAmountMinor(val)}
           currency={currency}
@@ -490,7 +553,7 @@ function StandardEntryForm({
           required
         />
 
-        {/* 4. Optional Counterparty (Source for Income; Recipient for Giving) */}
+        {/* 4. Optional Counterparty (Source for Income; Recipient for Giving; Platform for Savings) */}
         {action === "income" && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="source-input" className="text-sm font-medium text-foreground">
@@ -523,6 +586,22 @@ function StandardEntryForm({
               className="h-11 rounded-xl"
             />
           </div>
+        )}
+
+        {action === "savings" && (
+          <CategoryPicker
+            id="platform-select"
+            scope="savings_platform"
+            label="Platform (optional)"
+            placeholder="Select a platform"
+            value={counterparty}
+            customName={customPlatformName}
+            onChange={(selectedPlatform) => {
+              setCounterparty(selectedPlatform);
+            }}
+            onCustomNameChange={setCustomPlatformName}
+            required={false}
+          />
         )}
 
         {/* 5. Repeats (optional) */}

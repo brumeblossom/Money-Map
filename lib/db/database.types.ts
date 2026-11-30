@@ -418,8 +418,14 @@ export type Database = {
       get_admin_analytics: { Args: never; Returns: Json }
     }
     Enums: {
-      category_scope: "income" | "expense" | "giving" | "lent"
-      entry_kind: "income" | "expense" | "giving"
+      category_scope:
+        | "income"
+        | "expense"
+        | "giving"
+        | "lent"
+        | "savings"
+        | "savings_platform"
+      entry_kind: "income" | "expense" | "giving" | "savings"
       interest_kind: "none" | "percent" | "flat"
       repeat_plan: "one_payment" | "weekly" | "monthly"
     }
@@ -552,8 +558,15 @@ export const Constants = {
   },
   public: {
     Enums: {
-      category_scope: ["income", "expense", "giving", "lent"],
-      entry_kind: ["income", "expense", "giving"],
+      category_scope: [
+        "income",
+        "expense",
+        "giving",
+        "lent",
+        "savings",
+        "savings_platform",
+      ],
+      entry_kind: ["income", "expense", "giving", "savings"],
       interest_kind: ["none", "percent", "flat"],
       repeat_plan: ["one_payment", "weekly", "monthly"],
     },

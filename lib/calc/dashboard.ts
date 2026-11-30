@@ -45,8 +45,10 @@ export interface CashFlowPoint {
   label: string;     // DD-MM or Month Name
   income_minor: number;
   expenses_minor: number;
+  savings_minor: number;
   income: number;    // Major units for chart display
   expenses: number;  // Major units for chart display
+  savings: number;   // Major units for chart display
 }
 
 export interface ActiveLoanMetric {
@@ -165,8 +167,10 @@ export function computeCashFlowSeries(
         label,
         income_minor: 0,
         expenses_minor: 0,
+        savings_minor: 0,
         income: 0,
         expenses: 0,
+        savings: 0,
       });
     }
 
@@ -186,6 +190,9 @@ export function computeCashFlowSeries(
       } else if (entry.kind === "expense") {
         point.expenses_minor += entry.amount_minor;
         point.expenses = Math.round((point.expenses_minor / 100) * 100) / 100;
+      } else if (entry.kind === "savings") {
+        point.savings_minor += entry.amount_minor;
+        point.savings = Math.round((point.savings_minor / 100) * 100) / 100;
       }
     }
 
@@ -214,8 +221,10 @@ export function computeCashFlowSeries(
       label,
       income_minor: 0,
       expenses_minor: 0,
+      savings_minor: 0,
       income: 0,
       expenses: 0,
+      savings: 0,
     };
     pointMap.set(key, pt);
     return pt;
@@ -233,6 +242,9 @@ export function computeCashFlowSeries(
     } else if (entry.kind === "expense") {
       point.expenses_minor += entry.amount_minor;
       point.expenses = Math.round((point.expenses_minor / 100) * 100) / 100;
+    } else if (entry.kind === "savings") {
+      point.savings_minor += entry.amount_minor;
+      point.savings = Math.round((point.savings_minor / 100) * 100) / 100;
     }
   }
 

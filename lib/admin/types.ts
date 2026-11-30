@@ -14,6 +14,7 @@ export interface AdminAnalytics {
     income: number;
     expenses: number;
     giving: number;
+    savings: number;
     lent: number;
     total: number;
   };

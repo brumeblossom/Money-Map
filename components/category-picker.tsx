@@ -14,6 +14,7 @@ export interface CategoryPickerProps {
   onChange: (categoryId: string, isOther: boolean) => void;
   onCustomNameChange?: (customName: string) => void;
   label?: string;
+  placeholder?: string;
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -30,6 +31,7 @@ export function CategoryPicker({
   onChange,
   onCustomNameChange,
   label = "Category",
+  placeholder,
   required = false,
   disabled = false,
   className,
@@ -42,12 +44,16 @@ export function CategoryPicker({
   const categories = useCategories(scope);
 
   const isOtherSelected = value === OTHER_CATEGORY_VALUE;
+  const isPlatform = scope === "savings_platform";
+  const defaultPlaceholder = isPlatform ? "Select a platform" : "Select a category";
+  const itemTypeLabel = isPlatform ? "Platform" : "Category";
 
   React.useEffect(() => {
+    if (!required && !value) return;
     if (!value && categories && categories.length > 0) {
       onChange(categories[0].id, false);
     }
-  }, [value, categories, onChange]);
+  }, [value, categories, onChange, required]);
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedVal = e.target.value;
@@ -79,8 +85,8 @@ export function CategoryPicker({
           aria-invalid={!!error}
           className="flex h-11 w-full appearance-none items-center justify-between rounded-xl border border-input bg-background/50 px-3.5 py-2 text-base text-foreground shadow-xs transition-colors focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <option value="" disabled>
-            Select a category
+          <option value="" disabled={required}>
+            {placeholder || defaultPlaceholder}
           </option>
           {categories
             ?.filter(
@@ -92,7 +98,7 @@ export function CategoryPicker({
                 ) === idx,
             )
             .map((cat: CategoryRow) => (
-              <option key={cat.id} value={cat.id}>
+              <option key={cat.id} value={isPlatform ? cat.name : cat.id}>
                 {cat.name}
               </option>
             ))}
@@ -121,13 +127,13 @@ export function CategoryPicker({
             htmlFor={customInputId}
             className="text-xs font-medium text-muted-foreground"
           >
-            Category name
+            {itemTypeLabel} name
           </label>
           <Input
             id={customInputId}
             type="text"
-            placeholder="Type your category name"
-            maxLength={40}
+            placeholder={isPlatform ? "Type your platform name" : "Type your category name"}
+            maxLength={isPlatform ? 80 : 40}
             value={customName}
             onChange={(e) => onCustomNameChange?.(e.target.value)}
             disabled={disabled}
@@ -136,7 +142,7 @@ export function CategoryPicker({
             required={required}
           />
           <p className="text-xs text-muted-foreground">
-            We&apos;ll save this to your categories.
+            {isPlatform ? "We'll save this to your platforms." : "We'll save this to your categories."}
           </p>
         </div>
       )}

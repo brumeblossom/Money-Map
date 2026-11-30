@@ -73,6 +73,8 @@
   --color-money-giving-text: var(--money-giving-text);
   --color-money-lent: var(--money-lent);
   --color-money-lent-text: var(--money-lent-text);
+  --color-money-savings: var(--money-savings);
+  --color-money-savings-text: var(--money-savings-text);
 
   --radius-sm: 0.5rem; /* 8px */
   --radius-md: 0.75rem; /* 12px for inputs & buttons */
@@ -131,6 +133,8 @@
   --money-giving-text: #94650F;
   --money-lent: #2E9AA6;
   --money-lent-text: #1F7480;
+  --money-savings: #B03A82;
+  --money-savings-text: #B03A82;
 
   --radius: 1rem;
 }
@@ -185,6 +189,8 @@
   --money-giving-text: #E8A93A;
   --money-lent: #6DB8C1;
   --money-lent-text: #6DB8C1;
+  --money-savings: #E07ABB;
+  --money-savings-text: #E07ABB;
 
   --radius: 1rem;
 }

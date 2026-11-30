@@ -57,6 +57,29 @@ export const DEFAULT_CATEGORIES: Record<CategoryScope, string[]> = {
     "Customer (credit sale)",
     "Other",
   ],
+  savings: [
+    "Naira savings",
+    "Dollar savings",
+    "Naira investment",
+    "Dollar investment",
+    "Ajo savings",
+    "Other",
+  ],
+  savings_platform: [
+    "PiggyVest",
+    "Cowrywise",
+    "Risevest",
+    "Afrinvest",
+    "Bamboo",
+    "Cooperative society",
+    "Kuda",
+    "Moniepoint",
+    "OPay",
+    "Carbon",
+    "Trove",
+    "Chaka",
+    "Other",
+  ],
 };
 
 /**

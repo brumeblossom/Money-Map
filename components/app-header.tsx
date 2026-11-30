@@ -22,6 +22,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/export": "Export",
   "/settings": "Settings",
   "/settings/categories": "Categories",
+  "/settings/platforms": "Savings platforms",
   "/settings/repeating": "Repeating entries",
   "/admin": "Admin",
   "/welcome": "Welcome",
@@ -38,6 +39,7 @@ export function getTitleFromPathname(pathname: string): string {
       income: "Income",
       expense: "Expenses",
       giving: "Giving",
+      savings: "Savings",
       lent: "Money I lent",
     };
     return map[action] || "Entry form";

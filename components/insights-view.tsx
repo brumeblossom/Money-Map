@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   Heart,
   HandCoins,
+  PiggyBank,
   TrendingUp,
   TrendingDown,
   Lightbulb,
@@ -237,7 +238,7 @@ export function InsightsView() {
   }, [spendingByCategory, currency]);
 
   const cashFlowSrSummary = React.useMemo(() => {
-    return `Income versus Expenses summary: Total income ${formatMoney(totals.moneyIn, currency)}, Total direct expenses ${formatMoney(totals.expenses, currency)}, Total given ${formatMoney(totals.giving, currency)}.`;
+    return `Income versus Expenses summary: Total income ${formatMoney(totals.moneyIn, currency)}, Total direct expenses ${formatMoney(totals.expenses, currency)}, Total given ${formatMoney(totals.giving, currency)}, Total saved ${formatMoney(totals.savings, currency)}.`;
   }, [totals, currency]);
 
   return (
@@ -406,9 +407,9 @@ export function InsightsView() {
         </div>
 
         {/* ================================================================= */}
-        {/* 2. Four tiles 2x2: Income, Expenses, Given, Owed to me             */}
+        {/* 2. Tiles: Income, Expenses, Giving, Savings, Money I lent          */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {/* Tile 1: Income */}
           <div
             data-testid="insights-tile-income-card"
@@ -478,10 +479,33 @@ export function InsightsView() {
             </div>
           </div>
 
-          {/* Tile 4: Money I lent */}
+          {/* Tile 4: Savings */}
+          <div
+            data-testid="insights-tile-savings-card"
+            className="group flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-4 shadow-xs transition-all hover:border-money-savings/30 sm:p-5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Savings
+              </span>
+              <div className="rounded-full bg-money-savings/15 p-2 text-money-savings-text">
+                <PiggyBank className="size-4" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <span
+                data-testid="insights-tile-savings"
+                className="text-lg font-bold tracking-tight text-foreground tabular-nums sm:text-2xl"
+              >
+                {formatMoney(totals.savings, currency)}
+              </span>
+            </div>
+          </div>
+
+          {/* Tile 5: Money I lent */}
           <div
             data-testid="insights-tile-owed-card"
-            className="group flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-4 shadow-xs transition-all hover:border-money-lent/30 sm:p-5"
+            className="group flex flex-col justify-between rounded-2xl border border-border/60 bg-card p-4 shadow-xs transition-all hover:border-money-lent/30 sm:p-5 col-span-2 lg:col-span-1"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -893,6 +917,8 @@ export function InsightsView() {
               {recentEntries.map((entry) => {
                 const cat = categoryMap.get(entry.category_id);
                 const isIncome = entry.kind === "income";
+                const isSavings = entry.kind === "savings";
+                const isGiving = entry.kind === "giving";
                 return (
                   <Link
                     key={entry.id}
@@ -906,14 +932,18 @@ export function InsightsView() {
                           "rounded-full p-2 text-xs",
                           isIncome
                             ? "bg-secondary text-money-income"
-                            : entry.kind === "giving"
-                              ? "bg-money-giving/20 text-money-giving-text"
-                              : "bg-money-expense/15 text-money-expense-text",
+                            : isSavings
+                              ? "bg-money-savings/15 text-money-savings-text"
+                              : isGiving
+                                ? "bg-money-giving/20 text-money-giving-text"
+                                : "bg-money-expense/15 text-money-expense-text",
                         )}
                       >
                         {isIncome ? (
                           <ArrowDownLeft className="size-4" />
-                        ) : entry.kind === "giving" ? (
+                        ) : isSavings ? (
+                          <PiggyBank className="size-4" />
+                        ) : isGiving ? (
                           <Heart className="size-4" />
                         ) : (
                           <ArrowUpRight className="size-4" />
@@ -936,12 +966,16 @@ export function InsightsView() {
                         "shrink-0 whitespace-nowrap ml-2 text-sm font-bold tabular-nums",
                         isIncome
                           ? "text-money-income"
-                          : entry.kind === "giving"
-                            ? "text-money-giving-text"
-                            : "text-money-expense-text",
+                          : isSavings
+                            ? "text-money-savings-text"
+                            : isGiving
+                              ? "text-money-giving-text"
+                              : "text-money-expense-text",
                       )}
                     >
-                      {`${isIncome ? "+" : "-"}${formatMoney(entry.amount_minor, currency)}`}
+                      {isSavings
+                        ? formatMoney(entry.amount_minor, currency)
+                        : `${isIncome ? "+" : "-"}${formatMoney(entry.amount_minor, currency)}`}
                     </span>
                   </Link>
                 );

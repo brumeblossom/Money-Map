@@ -20,6 +20,7 @@ describe("PDF Report Font & Formatting (F12, F13)", () => {
         income: 5000000,
         expenses: 1200000,
         giving: 300000,
+        savings: 0,
         leftOver: 3500000,
         lentBalance: 800000,
       },

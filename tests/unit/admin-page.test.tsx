@@ -42,6 +42,7 @@ const mockData: AdminAnalytics = {
     income: 80,
     expenses: 190,
     giving: 30,
+    savings: 0,
     lent: 10,
     total: 310,
   },

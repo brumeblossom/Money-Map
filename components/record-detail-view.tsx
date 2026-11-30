@@ -17,6 +17,7 @@ import {
   ArrowDownLeft,
   Heart,
   FileDown,
+  PiggyBank,
 } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/lib/db/dexie";
@@ -142,13 +143,28 @@ export function RecordDetailView({ id }: RecordDetailViewProps) {
   const isIncome = entry.kind === "income";
   const isExpense = entry.kind === "expense";
   const isGiving = entry.kind === "giving";
+  const isSavings = entry.kind === "savings";
 
-  const actionLabel = isIncome ? "Income" : isExpense ? "Expenses" : "Giving";
-  const counterpartyLabel = isIncome ? "Source" : isGiving ? "Recipient" : "Counterparty";
+  const actionLabel = isSavings
+    ? "Savings"
+    : isIncome
+      ? "Income"
+      : isExpense
+        ? "Expenses"
+        : "Giving";
+  const counterpartyLabel = isSavings
+    ? "Platform"
+    : isIncome
+      ? "Source"
+      : isGiving
+        ? "Recipient"
+        : "Counterparty";
 
-  const formattedAmount = isIncome
-    ? `+${formatMoney(entry.amount_minor, currency)}`
-    : `-${formatMoney(entry.amount_minor, currency)}`;
+  const formattedAmount = isSavings
+    ? formatMoney(entry.amount_minor, currency)
+    : isIncome
+      ? `+${formatMoney(entry.amount_minor, currency)}`
+      : `-${formatMoney(entry.amount_minor, currency)}`;
 
   return (
     <div className="space-y-6 pb-20">
@@ -224,13 +240,21 @@ export function RecordDetailView({ id }: RecordDetailViewProps) {
               {actionLabel}
             </span>
           )}
+          {isSavings && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-money-savings/15 px-2.5 py-1 text-xs font-semibold text-money-savings-text">
+              <PiggyBank className="size-3.5" />
+              {actionLabel}
+            </span>
+          )}
           <span className="text-xs text-muted-foreground">{formatDate(entry.occurred_on)}</span>
         </div>
         <div className="mt-3">
           <h1
             data-testid="detail-amount"
             className={`text-3xl font-extrabold tracking-tight sm:text-4xl tabular-nums ${
-              isIncome
+              isSavings
+                ? "text-money-savings-text"
+                : isIncome
                 ? "text-money-income"
                 : isExpense
                 ? "text-money-expense-text"

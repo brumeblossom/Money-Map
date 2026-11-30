@@ -25,8 +25,8 @@ describe("Duplicate Categories Prevention and Cleanup", () => {
       .filter((c) => c.deleted_at === null)
       .toArray();
 
-    // 10 income, 15 expense, 7 giving, 5 lent = 37 total
-    expect(categoriesAfterFirstSeed.length).toBe(37);
+    // 10 income, 15 expense, 7 giving, 6 savings, 13 platforms, 5 lent = 56 total
+    expect(categoriesAfterFirstSeed.length).toBe(56);
 
     // 2. Second seed (e.g. app restart or re-render)
     await seedDefaultCategories();
@@ -34,7 +34,7 @@ describe("Duplicate Categories Prevention and Cleanup", () => {
       .filter((c) => c.deleted_at === null)
       .toArray();
 
-    expect(categoriesAfterSecondSeed.length).toBe(37);
+    expect(categoriesAfterSecondSeed.length).toBe(56);
 
     // Check every (scope, slug) is unique
     const seen = new Set<string>();
@@ -48,13 +48,13 @@ describe("Duplicate Categories Prevention and Cleanup", () => {
   it("seeding as guest and then as signed-in user updates in place without duplicating", async () => {
     // Seed as guest
     await seedDefaultCategories();
-    expect(await db.categories.count()).toBe(37);
+    expect(await db.categories.count()).toBe(56);
 
     // Seed as logged-in user
     setCurrentUserId("user-12345");
     await seedDefaultCategories();
     const active = await db.categories.filter((c) => c.deleted_at === null).toArray();
-    expect(active.length).toBe(37);
+    expect(active.length).toBe(56);
 
     // Categories should have user_id updated
     for (const cat of active) {

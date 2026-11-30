@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Heart,
   HandCoins,
+  PiggyBank,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -413,14 +414,12 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
             className="px-1.5 sm:px-2 first:pl-0 block hover:opacity-80 transition-opacity"
             title="View Income records"
           >
-            <div className="h-8 flex flex-col justify-start">
-              <span className="block text-xs font-medium text-muted-foreground">
-                Income
-              </span>
-            </div>
+            <span className="block text-xs font-medium text-muted-foreground truncate">
+              Income
+            </span>
             <span
               data-testid="month-strip-income"
-              className="mt-0.5 block text-xs sm:text-base font-bold tracking-tight text-money-income tabular-nums"
+              className="mt-1 block text-xs sm:text-base font-bold tracking-tight text-money-income tabular-nums whitespace-nowrap"
             >
               {formatMoney(totals.moneyIn, effectiveCurrency)}
             </span>
@@ -434,17 +433,15 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
             className="px-1.5 sm:px-2 block hover:opacity-80 transition-opacity"
             title="View Expenses records"
           >
-            <div className="h-8 flex flex-col justify-start">
-              <span className="block text-xs font-medium text-muted-foreground leading-tight">
-                Spent
+            <span className="block text-xs font-medium text-muted-foreground truncate">
+              <span>Money out</span>
+              <span className="hidden lg:inline text-[11px] text-muted-foreground ml-1">
+                (Expenses + Giving + Savings)
               </span>
-              <span className="block text-[10px] sm:text-[11px] text-muted-foreground leading-tight">
-                (Expenses + Giving)
-              </span>
-            </div>
+            </span>
             <span
               data-testid="month-strip-expenses"
-              className="mt-0.5 block text-xs sm:text-base font-bold tracking-tight text-money-expense-text tabular-nums"
+              className="mt-1 block text-xs sm:text-base font-bold tracking-tight text-money-expense-text tabular-nums whitespace-nowrap"
             >
               {formatMoney(totals.moneyOut, effectiveCurrency)}
             </span>
@@ -454,14 +451,12 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           </Link>
 
           <div className="px-1.5 sm:px-2 last:pr-0">
-            <div className="h-8 flex flex-col justify-start">
-              <span className="block text-xs font-medium text-muted-foreground">
-                Left over
-              </span>
-            </div>
+            <span className="block text-xs font-medium text-muted-foreground truncate">
+              Left over
+            </span>
             <span
               data-testid="month-strip-left-over"
-              className="mt-0.5 block text-xs sm:text-base font-bold tracking-tight text-foreground tabular-nums"
+              className="mt-1 block text-xs sm:text-base font-bold tracking-tight text-foreground tabular-nums whitespace-nowrap"
             >
               {formatMoney(totals.leftOver, effectiveCurrency)}
             </span>
@@ -469,8 +464,11 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
         </div>
       </div>
 
-      {/* Four Action Cards (2x2 on phones and tablets < 1024px, 4 in a row from 1024px) */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 items-stretch">
+      {/* Five Action Cards: Income, Expenses, Giving, Savings, Money I lent
+          Desktop (lg): grid-cols-6, col-span-2. Row 1: Income, Expenses, Giving.
+          Row 2: Savings (col-start-2), Money I lent centered below.
+          Phone/tablet (<1024px): 2 per row, Money I lent normal size on last row. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6 items-stretch">
         <ActionCard
           data-testid="action-card-income"
           label="Income"
@@ -480,6 +478,7 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/income"
           recordsHref="/records?tab=income"
           onClick={() => handleActionClick("income")}
+          className="lg:col-span-2"
         />
 
         <ActionCard
@@ -491,6 +490,7 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/expense"
           recordsHref="/records?tab=expenses"
           onClick={() => handleActionClick("expense")}
+          className="lg:col-span-2"
         />
 
         <ActionCard
@@ -502,6 +502,19 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/giving"
           recordsHref="/records?tab=giving"
           onClick={() => handleActionClick("giving")}
+          className="lg:col-span-2"
+        />
+
+        <ActionCard
+          data-testid="action-card-savings"
+          label="Savings"
+          amountMinor={totals.savings}
+          currency={effectiveCurrency}
+          icon={PiggyBank}
+          href="/new/savings"
+          recordsHref="/records?tab=savings"
+          onClick={() => handleActionClick("savings")}
+          className="lg:col-span-2 lg:col-start-2"
         />
 
         <ActionCard
@@ -513,6 +526,7 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/lent"
           recordsHref="/records?tab=lent"
           onClick={() => handleActionClick("lent")}
+          className="lg:col-span-2"
         />
       </div>
 

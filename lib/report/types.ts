@@ -13,20 +13,22 @@ export interface PeriodReportSnapshot {
     income: number; // minor
     expenses: number; // minor
     giving: number; // minor
+    savings: number; // minor
     leftOver: number; // minor
     lentBalance: number; // minor
   };
   categories: {
     name: string;
-    action: "income" | "expenses" | "giving";
+    action: "income" | "expenses" | "giving" | "savings";
     amount: number; // minor
     percentage: number; // 0..100
+    count?: number;
   }[];
   entries: {
     id: string;
     date: string; // YYYY-MM-DD
     displayDate: string; // DD-MM-YYYY
-    action: "Income" | "Expenses" | "Giving";
+    action: "Income" | "Expenses" | "Giving" | "Savings";
     category: string;
     description: string;
     amount: number; // minor
@@ -47,7 +49,7 @@ export interface SingleEntryReportSnapshot {
   title: "Moneyrails";
   userName: string;
   currency: string;
-  action: "Income" | "Expenses" | "Giving";
+  action: "Income" | "Expenses" | "Giving" | "Savings";
   amount: number; // minor
   category: string;
   date: string; // YYYY-MM-DD

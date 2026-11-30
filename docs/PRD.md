@@ -237,6 +237,42 @@ Each story has an ID the prompt pack will reference. A story is done only when e
 
 - Changes made offline appear on the user's other devices within 30 s of both being online.
 
+### 3.5. Savings (US-5)
+
+Approved by Chinedum: Users can record money they save or invest and later see how much they saved over any period.
+
+- **US-5.1 Record Savings**: As a user, I want to record money I saved or invested, specifying the amount, category, date, platform, repeats, and description.
+  - *Acceptance criteria*:
+    - Form accessible from Home action card and `/new/savings`.
+    - Fields: Amount * (with muted currency helper, e.g. "· Enter the naira amount you put in"), Category * (dropdown), Date * (DD-MM-YYYY), Platform (optional dropdown with "Other (type your own)", stored in `counterparty`), Repeats (optional: No / Weekly / Monthly), Description (optional).
+    - Writes to Dexie first, outbox syncs to Supabase `entries` with `kind = 'savings'`.
+    - Works offline and in guest mode.
+    - Default savings categories seeded: Naira savings, Dollar savings, Naira investment, Dollar investment, Ajo savings, plus "Other (type your own)".
+    - Default savings platforms seeded (as categories with scope `'savings_platform'`): PiggyVest, Cowrywise, Risevest, Afrinvest, Bamboo, Cooperative society, Kuda, Moniepoint, OPay, Carbon, Trove, Chaka, plus "Other (type your own)".
+
+- **US-5.2 View and Manage Savings in Records**: As a user, I want a dedicated Savings tab in Records to review, filter, edit, and bulk-delete my savings.
+  - *Acceptance criteria*:
+    - Records tab order: Income, Expenses, Giving, Savings, Lent (`/records?tab=savings`).
+    - Pill navigation on phones (<640px) with min-height 40px, rounded-full, horizontal scroll.
+    - Summary card shows "TOTAL SAVED" for the period and count of entries.
+    - List grouped by month; each row shows category, platform · date, amount in plum token.
+    - Edit, single delete with confirmation, and bulk select + delete with confirmation.
+
+- **US-5.3 Home Strip and Left Over Integration**:
+  - *Acceptance criteria*:
+    - Action cards in order: Income, Expenses, Giving, Savings, Money I lent.
+    - Desktop (lg): Two rows (Row 1: Income, Expenses, Giving; Row 2: Savings and Money I lent centered at the same card width).
+    - Card colors: Tinted in their money token at rest; lifts on hover with colored shadow.
+    - Month strip middle label is "Money out" = Expenses + Giving + Savings.
+    - Left over = Income − Expenses − Giving − Savings (one shared formula in `lib/calc`).
+
+- **US-5.4 Insights, Settings, and PDF Export**:
+  - *Acceptance criteria*:
+    - Insights period cards include "Savings" (plum, PiggyBank icon).
+    - "Income vs Expenses" chart includes third series "Savings" and legend item.
+    - Settings provides category management for Savings and platform management for Savings platforms.
+    - PDF reports include Savings breakdown and period totals formatted in 2 rows of 3 cards.
+
 ## 4. Form specs
 
 These are the final fields from Phase 1, including Chinedum's edits. Every category picker is a dropdown (a bottom-sheet list on phones) ending with "Other (type your own)". "Column" is where the value is stored (section 6). Amount rules for all forms: greater than 0, at most 2 decimals, at most 999,999,999,999.99.
@@ -301,6 +337,20 @@ Categories: Tithe, Offering & seed, Charity / NGO, Family support, Friends & com
 Categories: Family, Friend, Colleague, Customer (credit sale), Other.
 
 Record money received form: Amount (required), Date (required, default today), Note (optional, max 200) → `loan_payments`.
+
+### 4.5 Savings (`kind = savings`)
+
+| Field                  | Input                              | Required | Column                 | Notes                                                    |
+|------------------------|------------------------------------|----------|------------------------|----------------------------------------------------------|
+| Amount                 | Decimal keypad                     | Yes      | `entries.amount_minor` | Subtitle note: "· Enter the naira amount you put in"     |
+| Category               | Dropdown                           | Yes      | `entries.category_id`  | Savings categories (Naira savings, Dollar savings, etc.) |
+| Date                   | Date picker                        | Yes      | `entries.occurred_on`  | DD-MM-YYYY                                               |
+| Platform (optional)    | Dropdown + "Other (type your own)" | No       | `entries.counterparty` | Stored as platform name; scope = 'savings_platform'      |
+| Repeats (optional)     | No / Weekly / Monthly              | No       | `recurring_rules`      | Weekly or monthly reminder                               |
+| Description (optional) | Multi-line, max 500                | No       | `entries.description`  |                                                          |
+
+Categories: Naira savings, Dollar savings, Naira investment, Dollar investment, Ajo savings, Other.
+Platforms: PiggyVest, Cowrywise, Risevest, Afrinvest, Bamboo, Cooperative society, Kuda, Moniepoint, OPay, Carbon, Trove, Chaka, Other.
 
 ## 5. Calculations
 

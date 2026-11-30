@@ -43,7 +43,7 @@ export const amountMinorSchema = z
 export const repeatPlanSchema = z.enum(["one_payment", "weekly", "monthly"]);
 export const formRepeatSchema = z.enum(["no", "weekly", "monthly"]).default("no");
 
-export const categoryScopeSchema = z.enum(["income", "expense", "giving", "lent"]);
+export const categoryScopeSchema = z.enum(["income", "expense", "giving", "lent", "savings", "savings_platform"]);
 export const interestKindSchema = z.enum(["none", "percent", "flat"]);
 
 // 4.1 Money in (kind = income)
@@ -100,6 +100,26 @@ export const givingFormSchema = z.object({
 });
 
 export type GivingFormData = z.infer<typeof givingFormSchema>;
+
+// 4.5 Savings (kind = savings)
+export const savingsFormSchema = z.object({
+  amount_minor: amountMinorSchema,
+  category_id: z.string().uuid("Invalid category ID"),
+  occurred_on: pastOrPresentDateSchema,
+  counterparty: z
+    .string()
+    .max(80, "Platform cannot exceed 80 characters")
+    .optional()
+    .nullable(),
+  repeats: formRepeatSchema.optional(),
+  description: z
+    .string()
+    .max(500, "Description cannot exceed 500 characters")
+    .optional()
+    .nullable(),
+});
+
+export type SavingsFormData = z.infer<typeof savingsFormSchema>;
 
 // 4.4 Money I lent (loans)
 export const loanFormSchema = z

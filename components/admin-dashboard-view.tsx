@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   Heart,
   HandCoins,
+  PiggyBank,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
@@ -263,7 +264,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div className="flex items-center gap-2 rounded-xl border border-money-income/20 bg-money-income/5 p-2.5">
               <ArrowDownLeft className="size-4 text-money-income shrink-0" />
               <div className="min-w-0">
@@ -290,6 +291,16 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                 <span className="block text-[11px] font-medium text-muted-foreground">Giving</span>
                 <span className="block text-sm font-bold text-money-giving-text tabular-nums">
                   {data.entries_this_month.giving.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-xl border border-money-savings/20 bg-money-savings/5 p-2.5">
+              <PiggyBank className="size-4 text-money-savings-text shrink-0" />
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium text-muted-foreground">Savings</span>
+                <span className="block text-sm font-bold text-money-savings-text tabular-nums">
+                  {(data.entries_this_month.savings ?? 0).toLocaleString()}
                 </span>
               </div>
             </div>

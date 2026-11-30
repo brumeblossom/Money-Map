@@ -124,19 +124,22 @@ export function ExportModalContent({
   const [customStart, setCustomStart] = React.useState(initialCustomRange?.start || defaultRange.start);
   const [customEnd, setCustomEnd] = React.useState(initialCustomRange?.end || defaultRange.end);
 
-  // Checkboxes for records to include (All, Income, Expenses, Giving, Lent)
+  // Checkboxes for records to include (All, Income, Expenses, Giving, Savings, Lent)
   // All checked by default
   const [includeIncome, setIncludeIncome] = React.useState(true);
   const [includeExpenses, setIncludeExpenses] = React.useState(true);
   const [includeGiving, setIncludeGiving] = React.useState(true);
+  const [includeSavings, setIncludeSavings] = React.useState(true);
   const [includeLent, setIncludeLent] = React.useState(true);
 
-  const allSelected = includeIncome && includeExpenses && includeGiving && includeLent;
+  const allSelected =
+    includeIncome && includeExpenses && includeGiving && includeSavings && includeLent;
 
   const handleToggleAll = (checked: boolean) => {
     setIncludeIncome(checked);
     setIncludeExpenses(checked);
     setIncludeGiving(checked);
+    setIncludeSavings(checked);
     setIncludeLent(checked);
   };
 
@@ -180,9 +183,10 @@ export function ExportModalContent({
     if (includeIncome) list.push("income");
     if (includeExpenses) list.push("expense");
     if (includeGiving) list.push("giving");
+    if (includeSavings) list.push("savings");
     if (includeLent) list.push("lent");
     return list;
-  }, [includeIncome, includeExpenses, includeGiving, includeLent]);
+  }, [includeIncome, includeExpenses, includeGiving, includeSavings, includeLent]);
 
   const handleDownload = async () => {
     if (activeKinds.length === 0) {
@@ -341,6 +345,16 @@ export function ExportModalContent({
                 className="size-4 rounded border-border text-primary accent-primary"
               />
               <span>Giving</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-xl border border-border/50 bg-card p-2.5 text-xs font-medium cursor-pointer hover:bg-muted/30">
+              <input
+                type="checkbox"
+                data-testid="export-kind-savings"
+                checked={includeSavings}
+                onChange={(e) => setIncludeSavings(e.target.checked)}
+                className="size-4 rounded border-border text-primary accent-primary"
+              />
+              <span>Savings</span>
             </label>
             <label className="flex items-center gap-2 rounded-xl border border-border/50 bg-card p-2.5 text-xs font-medium cursor-pointer hover:bg-muted/30">
               <input

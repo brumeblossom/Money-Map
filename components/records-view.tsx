@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Heart,
+  PiggyBank,
   Plus,
   FileDown,
   ChevronDown,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/calc";
 import { formatDate, formatMoney, formatMonthYear } from "@/lib/format";
 import { DateField } from "@/components/date-field";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LentListView } from "@/components/lent-list-view";
@@ -39,12 +41,12 @@ import { EntryModal } from "@/components/entry-modal";
 import { ExportModal } from "@/components/export-modal";
 import { createReturnUrl } from "@/lib/navigation";
 
-export type RecordsTab = "income" | "expenses" | "giving" | "lent";
+export type RecordsTab = "income" | "expenses" | "giving" | "savings" | "lent";
 
 export const TAB_CONFIG: Record<
   RecordsTab,
   {
-    action: "income" | "expense" | "giving" | "lent";
+    action: "income" | "expense" | "giving" | "savings" | "lent";
     desktopLabel: string;
     fabLabel: string;
     summaryLabel: string;
@@ -67,6 +69,12 @@ export const TAB_CONFIG: Record<
     desktopLabel: "Add giving",
     fabLabel: "Add giving",
     summaryLabel: "TOTAL GIVING",
+  },
+  savings: {
+    action: "savings",
+    desktopLabel: "Add savings",
+    fabLabel: "Add savings",
+    summaryLabel: "TOTAL SAVED",
   },
   lent: {
     action: "lent",
@@ -98,6 +106,7 @@ function parseTab(raw: string | null): RecordsTab {
   const lower = raw.toLowerCase();
   if (lower === "expense" || lower === "expenses") return "expenses";
   if (lower === "giving") return "giving";
+  if (lower === "savings" || lower === "saving") return "savings";
   if (lower === "lent") return "lent";
   return "income";
 }
@@ -166,10 +175,11 @@ export function RecordsView() {
       income: initDefault(),
       expenses: initDefault(),
       giving: initDefault(),
+      savings: initDefault(),
       lent: initDefault(),
     };
 
-    const tabs: RecordsTab[] = ["income", "expenses", "giving", "lent"];
+    const tabs: RecordsTab[] = ["income", "expenses", "giving", "savings", "lent"];
     for (const t of tabs) {
       const s = searchParams?.get(`${t}_search`) ?? (tabParam === t ? searchParams?.get("search") : null);
       if (s) init[t].search = s;
@@ -340,7 +350,9 @@ export function RecordsView() {
 
   // Add Entry/Loan Modal state
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
-  const [addModalAction, setAddModalAction] = React.useState<"income" | "expense" | "giving" | "lent">("income");
+  const [addModalAction, setAddModalAction] = React.useState<
+    "income" | "expense" | "giving" | "savings" | "lent"
+  >("income");
 
   const handleOpenAdd = (tab: RecordsTab) => {
     setAddModalAction(TAB_CONFIG[tab].action);
@@ -694,13 +706,52 @@ export function RecordsView() {
         </p>
       </div>
 
-      {/* 1. Tabs at the Top: Income | Expenses | Giving | Lent */}
-      {/* Full-width segmented control sticky on mobile under header, fitting 360px */}
+      {/* 1. Tabs at the Top: Income | Expenses | Giving | Savings | Lent */}
+      {/* Phone: Horizontally scrollable row with separate pill buttons (min-height 40px, rounded-full, border, primary on active).
+          Desktop (sm+): 5 equal tabs in segmented control. */}
       <div className="sticky top-0 z-20 -mx-4 bg-background/95 px-4 pt-1 pb-2 backdrop-blur-sm sm:mx-0 sm:px-0">
+        {/* Mobile: Horizontally scrollable pill tabs */}
         <div
           role="tablist"
           aria-label="Records actions"
-          className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 text-center"
+          className="flex sm:hidden items-center gap-2 overflow-x-auto no-scrollbar py-1 -mr-4 pr-4"
+        >
+          {(
+            [
+              { id: "income", label: "Income" },
+              { id: "expenses", label: "Expenses" },
+              { id: "giving", label: "Giving" },
+              { id: "savings", label: "Savings" },
+              { id: "lent", label: "Lent" },
+            ] as const
+          ).map((t) => {
+            const isSelected = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                data-testid={`records-tab-${t.id}`}
+                onClick={() => handleTabChange(t.id)}
+                className={cn(
+                  "flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold transition-all shrink-0 cursor-pointer",
+                  isSelected
+                    ? "border-primary bg-primary text-white shadow-xs"
+                    : "border-border/70 bg-card text-muted-foreground hover:border-border hover:text-foreground",
+                )}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Desktop: Segmented control with 5 equal tabs */}
+        <div
+          role="tablist"
+          aria-label="Records actions"
+          className="hidden sm:grid sm:grid-cols-5 gap-1 rounded-xl bg-muted p-1 text-center"
         >
           <button
             type="button"
@@ -745,6 +796,21 @@ export function RecordsView() {
             }`}
           >
             Giving
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "savings"}
+            data-testid="records-tab-savings"
+            onClick={() => handleTabChange("savings")}
+            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${
+              activeTab === "savings"
+                ? "bg-secondary text-secondary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Savings
           </button>
 
           <button
@@ -1253,6 +1319,7 @@ const RecordRowItem = React.memo(function RecordRowItem({
   const isIncome = entry.kind === "income";
   const isExpense = entry.kind === "expense";
   const isGiving = entry.kind === "giving";
+  const isSavings = entry.kind === "savings";
 
   const touchStartRef = React.useRef<{ x: number; y: number; time: number } | null>(null);
   const longPressTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1348,7 +1415,9 @@ const RecordRowItem = React.memo(function RecordRowItem({
 
   const formattedAmount = isIncome
     ? `+${formatMoney(entry.amount_minor, currency)}`
-    : `-${formatMoney(entry.amount_minor, currency)}`;
+    : isSavings
+      ? formatMoney(entry.amount_minor, currency)
+      : `-${formatMoney(entry.amount_minor, currency)}`;
 
   return (
     <div
@@ -1438,12 +1507,15 @@ const RecordRowItem = React.memo(function RecordRowItem({
                   ? "bg-secondary text-money-income"
                   : isExpense
                   ? "bg-money-expense/15 text-money-expense-text"
-                  : "bg-money-giving/20 text-money-giving-text"
+                  : isGiving
+                  ? "bg-money-giving/20 text-money-giving-text"
+                  : "bg-money-savings/15 text-money-savings-text"
               }`}
             >
               {isIncome && <ArrowDownLeft className="size-4" />}
               {isExpense && <ArrowUpRight className="size-4" />}
               {isGiving && <Heart className="size-4" />}
+              {isSavings && <PiggyBank className="size-4" />}
             </div>
 
             <div className="min-w-0">
@@ -1451,7 +1523,9 @@ const RecordRowItem = React.memo(function RecordRowItem({
                 {categoryName}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {entry.counterparty || entry.description || formatDate(entry.occurred_on)}
+                {isSavings && entry.counterparty
+                  ? `${entry.counterparty} · ${formatDate(entry.occurred_on)}`
+                  : entry.counterparty || entry.description || formatDate(entry.occurred_on)}
               </p>
             </div>
           </div>
@@ -1463,7 +1537,9 @@ const RecordRowItem = React.memo(function RecordRowItem({
                   ? "text-money-income"
                   : isExpense
                   ? "text-money-expense-text"
-                  : "text-money-giving-text"
+                  : isGiving
+                  ? "text-money-giving-text"
+                  : "text-money-savings-text"
               }`}
             >
               {formattedAmount}

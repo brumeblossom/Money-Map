@@ -115,9 +115,11 @@ export function resolveReturnUrl(fromUrl: string | null | undefined, entryKind?:
       ? "expenses"
       : entryKind === "giving"
         ? "giving"
-        : entryKind === "income"
-          ? "income"
-          : "income";
+        : entryKind === "savings"
+          ? "savings"
+          : entryKind === "income"
+            ? "income"
+            : "income";
   const fallbackUrl = `/records?tab=${defaultTab}`;
 
   if (!sanitized) {

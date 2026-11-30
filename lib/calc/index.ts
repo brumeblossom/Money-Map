@@ -14,6 +14,7 @@ export interface PeriodTotals {
   moneyIn: number;
   expenses: number;
   giving: number;
+  savings: number;
   moneyOut: number;
   leftOver: number;
 }
@@ -81,6 +82,7 @@ export function periodTotals(
   let moneyIn = 0;
   let expenses = 0;
   let giving = 0;
+  let savings = 0;
 
   for (const row of rows) {
     if (row.deleted_at !== null && row.deleted_at !== undefined) continue;
@@ -91,17 +93,22 @@ export function periodTotals(
         expenses += row.amount_minor;
       } else if (row.kind === "giving") {
         giving += row.amount_minor;
+      } else if (row.kind === "savings") {
+        savings += row.amount_minor;
       }
     }
   }
 
-  const moneyOut = expenses + giving;
+  // Left over = Income − Expenses − Giving − Savings
+  // Money out = Expenses + Giving + Savings
+  const moneyOut = expenses + giving + savings;
   const leftOver = moneyIn - moneyOut;
 
   return {
     moneyIn,
     expenses,
     giving,
+    savings,
     moneyOut,
     leftOver,
   };

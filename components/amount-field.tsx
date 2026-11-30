@@ -7,7 +7,7 @@ import { fromMinor, toMinor } from "@/lib/format";
 export interface AmountFieldProps {
   id?: string;
   name?: string;
-  label?: string;
+  label?: React.ReactNode;
   value?: number; // Minor units integer (kobo, cents)
   defaultValue?: number;
   currency?: string;

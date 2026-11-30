@@ -16,6 +16,7 @@ export function CategoriesPageView() {
     if (
       groupParam === "expense" ||
       groupParam === "giving" ||
+      groupParam === "savings" ||
       groupParam === "lent" ||
       groupParam === "income"
     ) {

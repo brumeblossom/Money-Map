@@ -1818,6 +1818,53 @@ The following environment variables can now be safely removed from Vercel projec
      - TypeScript: `bun run typecheck` passed with 0 errors.
      - Production build: `bun run build` built all 33 routes with code 0.
 
+- **Savings Action (Prompt 26)**:
+  1. **PRD & Schema Migration**:
+     - Updated `docs/PRD.md` with deliberate addition of Section 4.5 "Savings Action (Record money saved or invested)" specifying user stories and acceptance criteria.
+     - Created migration `supabase/migrations/20261130130000_add_savings_action.sql`:
+       - `ALTER TYPE entry_kind ADD VALUE 'savings';`
+       - `ALTER TYPE category_scope ADD VALUE 'savings';`
+       - `ALTER TYPE category_scope ADD VALUE 'savings_platform';`
+       - Updated `get_admin_analytics()` to count savings in `entries_this_month` alongside income, expense, giving, and lent.
+     - Pushed migration to Supabase cloud via `bunx supabase db push` and regenerated TypeScript types via `bun run db:types`.
+  2. **Design Tokens & Defaults**:
+     - Added CSS color tokens in `app/globals.css` for Savings plum color: `--money-savings` and `--color-money-savings` (#B03A82 in light mode, #E07ABB in dark mode), plus `--money-savings-text` and `--color-money-savings-text`.
+     - Seeded 5 default savings categories in `lib/repo/seed.ts`: Naira savings, Dollar savings, Naira investment, Dollar investment, Ajo savings (plus "Other (type your own)" in the form).
+     - Seeded 12 default savings platforms in `categories` with scope `'savings_platform'`: PiggyVest, Cowrywise, Risevest, Afrinvest, Bamboo, Cooperative society, Kuda, Moniepoint, OPay, Carbon, Trove, Chaka (plus "Other (type your own)").
+  3. **Calculations**:
+     - Updated `lib/calc/index.ts`: `periodTotals` computes `moneyIn = income`, `moneyOut = expenses + giving + savings`, `leftOver = moneyIn - moneyOut`.
+     - Updated `lib/calc/dashboard.ts`: `CashFlowPoint` includes `savings` and `savings_minor`.
+  4. **Home View & Action Cards**:
+     - Month strip middle column updated to: mobile (<1024px) `Money out`, desktop (>=1024px) `Money out (Expenses + Giving + Savings)`.
+     - Action cards grid updated to 5 cards in exact order: Income, Expenses, Giving, Savings, Money I lent.
+     - Desktop layout: 2 rows across 6 columns (Row 1: Income, Expenses, Giving; Row 2: Savings starting at column 2 spanning 2, Money I lent spanning 2, centered beneath).
+     - All 5 action cards have resting tint (~7% light, ~12% dark) and hover shadow lift.
+  5. **Savings Entry Form**:
+     - Drawer on mobile, Dialog on desktop with title "Savings", X button, sticky Cancel/Save.
+     - Fields: Amount * with currency hint `"· Enter the <currency> amount you put in"` (e.g. naira, dollar), Category *, Date * (DD-MM-YYYY), Platform (optional dropdown from `savings_platform` categories), Repeats, Description (optional).
+     - Custom category and platform support "Other (type your own)" with case-insensitive deduplication and unhiding.
+  6. **Records & Detail View**:
+     - Records tabs: 5 segmented tabs on desktop; on phone (<640px) a horizontally scrollable row of pill buttons with minimum 40px tap target.
+     - Savings tab displays savings entries with plum PiggyBank icon, platform name, date, and amount without `+` or `-` prefix.
+     - Detail view renders "Savings" badge, "Platform" label, and plum formatted amount without `+` or `-`.
+  7. **Insights & Admin Dashboard**:
+     - Insights: 5 metric tiles (Income, Expenses, Giving, Savings, Left over) with plum PiggyBank icon and plum color in cash flow bar charts.
+     - Admin dashboard: per-action analytics tile for Savings in `entries_this_month`.
+  8. **Settings & Platform Management**:
+     - Categories settings has dedicated "Savings" tab.
+     - Added "Savings platforms" card in Settings linking to `/settings/platforms` (and `/settings/savings-platforms`) where users can add, rename, reorder, and hide platforms.
+     - Recurring entries page displays repeating savings rules with plum PiggyBank icon.
+  9. **PDF Reports**:
+     - Export modal includes "Savings" checkbox (checked by default).
+     - Period PDF: 6 totals cards arranged in 2 rows of 3 (Row 1: Income, Expenses, Giving; Row 2: Savings, Left over, Money I lent), with dynamic font scaling to ensure figures never overflow cards. Action column renders "Savings" with plum amounts, and dedicated Savings categories breakdown section when present.
+     - Single entry PDF for Savings: Action "Savings", Category, Platform (if set), Date, Repeats, Description, and plum amount.
+  10. **Verification**:
+      - Vitest unit tests: 26 test files, 254 unit tests passing cleanly.
+      - Playwright E2E: `tests/e2e/prompt26.spec.ts` created and passing.
+      - TypeScript: `bun run typecheck` passed with 0 errors.
+      - ESLint: `bun run lint` passed with 0 errors (5 benign warnings).
+      - Production build: `bun run build` built all 35 routes successfully with exit code 0.
+
 ## Known issues
 
 - None.

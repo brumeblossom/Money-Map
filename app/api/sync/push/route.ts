@@ -234,7 +234,11 @@ export async function POST(req: NextRequest) {
 
             // If category unique constraint conflict on (user_id, scope, name)
             if (table === "categories") {
-              const cat = row as { id: string; scope: "income" | "expense" | "giving" | "lent"; name: string };
+              const cat = row as {
+                id: string;
+                scope: "income" | "expense" | "giving" | "lent" | "savings" | "savings_platform";
+                name: string;
+              };
               const { data: conflictCat } = await supabase
                 .from("categories")
                 .select("id")

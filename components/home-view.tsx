@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { ActionCard } from "@/components/action-card";
+import { FitAmount } from "@/components/fit-amount";
 import { EntryModal } from "@/components/entry-modal";
 import { GuestBanner } from "@/components/guest-banner";
 import { RecurringBanners } from "@/components/recurring-banners";
@@ -227,8 +228,8 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
 
   const isModalOpen = Boolean(
     activeAction &&
-      pathname?.startsWith("/new/") &&
-      closedPathname !== pathname,
+    pathname?.startsWith("/new/") &&
+    closedPathname !== pathname,
   );
 
   const currentHomeUrl = monthParam ? `/?month=${monthParam}` : "/";
@@ -417,12 +418,14 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
             <span className="block text-xs font-medium text-muted-foreground truncate">
               Income
             </span>
-            <span
+            <FitAmount
               data-testid="month-strip-income"
-              className="mt-1 block text-xs sm:text-base font-bold tracking-tight text-money-income tabular-nums whitespace-nowrap"
-            >
-              {formatMoney(totals.moneyIn, effectiveCurrency)}
-            </span>
+              amount={formatMoney(totals.moneyIn, effectiveCurrency)}
+              maxSize={16}
+              minSize={10}
+              containerClassName="mt-1"
+              className="font-bold tracking-tight text-money-income tabular-nums text-center"
+            />
             <span data-testid="month-strip-money-in" className="sr-only">
               {formatMoney(totals.moneyIn, effectiveCurrency)}
             </span>
@@ -439,12 +442,14 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
                 (Expenses + Giving + Savings)
               </span>
             </span>
-            <span
+            <FitAmount
               data-testid="month-strip-expenses"
-              className="mt-1 block text-xs sm:text-base font-bold tracking-tight text-money-expense-text tabular-nums whitespace-nowrap"
-            >
-              {formatMoney(totals.moneyOut, effectiveCurrency)}
-            </span>
+              amount={formatMoney(totals.moneyOut, effectiveCurrency)}
+              maxSize={16}
+              minSize={10}
+              containerClassName="mt-1"
+              className="font-bold tracking-tight text-money-expense-text tabular-nums text-center"
+            />
             <span data-testid="month-strip-money-out" className="sr-only">
               {formatMoney(totals.moneyOut, effectiveCurrency)}
             </span>
@@ -454,12 +459,14 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
             <span className="block text-xs font-medium text-muted-foreground truncate">
               Left over
             </span>
-            <span
+            <FitAmount
               data-testid="month-strip-left-over"
-              className="mt-1 block text-xs sm:text-base font-bold tracking-tight text-foreground tabular-nums whitespace-nowrap"
-            >
-              {formatMoney(totals.leftOver, effectiveCurrency)}
-            </span>
+              amount={formatMoney(totals.leftOver, effectiveCurrency)}
+              maxSize={16}
+              minSize={10}
+              containerClassName="mt-1"
+              className="font-bold tracking-tight text-foreground tabular-nums text-center"
+            />
           </div>
         </div>
       </div>

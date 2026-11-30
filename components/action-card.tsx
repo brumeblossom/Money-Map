@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "cn";
 import { formatMoney } from "@/lib/format";
+import { FitAmount } from "@/components/fit-amount";
 import type { LucideIcon } from "lucide-react";
 
 export interface ActionCardProps {
@@ -59,14 +60,6 @@ export function ActionCard({
           : "bg-money-lent/16 text-money-lent-text";
 
   const formattedAmount = formatMoney(amountMinor, currency);
-
-  // Responsive font size that scales down gracefully for long amounts like ₦999,999,999.99
-  const amountFontSizeClass =
-    formattedAmount.length >= 15
-      ? "text-xs sm:text-sm lg:text-[13px] xl:text-base"
-      : formattedAmount.length >= 12
-        ? "text-sm sm:text-base lg:text-sm xl:text-lg"
-        : "text-base sm:text-lg lg:text-lg xl:text-xl";
 
   return (
     <div
@@ -129,15 +122,13 @@ export function ActionCard({
         <span className="text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground truncate">
           {label}
         </span>
-        <span
+        <FitAmount
           data-testid="action-card-amount"
-          className={cn(
-            "font-bold tracking-tight text-foreground tabular-nums min-w-0 whitespace-nowrap",
-            amountFontSizeClass,
-          )}
-        >
-          {formattedAmount}
-        </span>
+          amount={formattedAmount}
+          maxSize={20}
+          minSize={12}
+          className="font-bold tracking-tight text-foreground tabular-nums min-w-0"
+        />
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
-import { db, type EntryRow, type CategoryRow } from "@/lib/db/dexie";
+import { db, type EntryRow, type CategoryRow, type EntryKind, type CategoryScope } from "@/lib/db/dexie";
 import { softDeleteEntry, restoreEntry } from "@/lib/repo";
 import { useLoans, useLoanPayments } from "@/lib/repo/hooks";
 import {
@@ -82,6 +82,21 @@ export const TAB_CONFIG: Record<
     fabLabel: "Lend money",
     summaryLabel: "OWED TO YOU",
   },
+};
+
+export const TAB_TO_KIND: Record<Exclude<RecordsTab, "lent">, EntryKind> = {
+  income: "income",
+  expenses: "expense",
+  giving: "giving",
+  savings: "savings",
+};
+
+export const TAB_TO_SCOPE: Record<RecordsTab, CategoryScope> = {
+  income: "income",
+  expenses: "expense",
+  giving: "giving",
+  savings: "savings",
+  lent: "lent",
 };
 
 interface VirtualHeaderItem {
@@ -254,7 +269,7 @@ export function RecordsView() {
     (tab: RecordsTab, filters: Record<RecordsTab, TabFilterState>, pushHistory = false) => {
       const params = new URLSearchParams();
       params.set("tab", tab);
-      const tabs: RecordsTab[] = ["income", "expenses", "giving", "lent"];
+      const tabs: RecordsTab[] = ["income", "expenses", "giving", "savings", "lent"];
       for (const t of tabs) {
         const f = filters[t];
         if (f.search.trim()) params.set(`${t}_search`, f.search.trim());
@@ -363,35 +378,20 @@ export function RecordsView() {
   const relevantCategories = React.useMemo(() => {
     if (!categories) return [];
     const visible = categories.filter((c) => !c.is_hidden || c.id === selectedCategoryId);
-    if (activeTab === "income") {
-      return visible.filter((c) => c.scope === "income");
-    }
-    if (activeTab === "expenses") {
-      return visible.filter((c) => c.scope === "expense");
-    }
-    if (activeTab === "giving") {
-      return visible.filter((c) => c.scope === "giving");
-    }
-    if (activeTab === "lent") {
-      return visible.filter((c) => c.scope === "lent");
-    }
-    return visible;
+    const targetScope = TAB_TO_SCOPE[activeTab];
+    return visible.filter((c) => c.scope === targetScope);
   }, [categories, activeTab, selectedCategoryId]);
 
   // Filter and sort entries based on active tab and filters
   const filteredEntries = React.useMemo(() => {
     if (!entries) return [];
 
-    let result = entries;
-
-    // Filter by tab
-    if (activeTab === "income") {
-      result = result.filter((e) => e.kind === "income");
-    } else if (activeTab === "expenses") {
-      result = result.filter((e) => e.kind === "expense");
-    } else if (activeTab === "giving") {
-      result = result.filter((e) => e.kind === "giving");
+    if (activeTab === "lent") {
+      return [];
     }
+
+    const targetKind = TAB_TO_KIND[activeTab];
+    let result = entries.filter((e) => e.kind === targetKind);
 
     // Filter by category
     if (selectedCategoryId !== "all") {
@@ -689,6 +689,9 @@ export function RecordsView() {
   };
 
   const formatSigned = (minor: number) => {
+    if (activeTab === "savings") {
+      return formatMoney(Math.abs(minor), currency);
+    }
     if (minor > 0) return `+${formatMoney(minor, currency)}`;
     if (minor < 0) return `-${formatMoney(Math.abs(minor), currency)}`;
     return formatMoney(0, currency);
@@ -759,11 +762,10 @@ export function RecordsView() {
             aria-selected={activeTab === "income"}
             data-testid="records-tab-income"
             onClick={() => handleTabChange("income")}
-            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${
-              activeTab === "income"
-                ? "bg-secondary text-secondary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${activeTab === "income"
+              ? "bg-secondary text-secondary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             Income
           </button>
@@ -774,11 +776,10 @@ export function RecordsView() {
             aria-selected={activeTab === "expenses"}
             data-testid="records-tab-expenses"
             onClick={() => handleTabChange("expenses")}
-            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${
-              activeTab === "expenses"
-                ? "bg-secondary text-secondary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${activeTab === "expenses"
+              ? "bg-secondary text-secondary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             Expenses
           </button>
@@ -789,11 +790,10 @@ export function RecordsView() {
             aria-selected={activeTab === "giving"}
             data-testid="records-tab-giving"
             onClick={() => handleTabChange("giving")}
-            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${
-              activeTab === "giving"
-                ? "bg-secondary text-secondary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${activeTab === "giving"
+              ? "bg-secondary text-secondary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             Giving
           </button>
@@ -804,11 +804,10 @@ export function RecordsView() {
             aria-selected={activeTab === "savings"}
             data-testid="records-tab-savings"
             onClick={() => handleTabChange("savings")}
-            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${
-              activeTab === "savings"
-                ? "bg-secondary text-secondary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${activeTab === "savings"
+              ? "bg-secondary text-secondary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             Savings
           </button>
@@ -819,11 +818,10 @@ export function RecordsView() {
             aria-selected={activeTab === "lent"}
             data-testid="records-tab-lent"
             onClick={() => handleTabChange("lent")}
-            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${
-              activeTab === "lent"
-                ? "bg-secondary text-secondary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`rounded-lg py-2 px-1 text-xs font-semibold transition-all sm:text-sm cursor-pointer ${activeTab === "lent"
+              ? "bg-secondary text-secondary-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             Lent
           </button>
@@ -1468,11 +1466,10 @@ const RecordRowItem = React.memo(function RecordRowItem({
         style={{
           transform: isSwiped ? "translateX(-108px)" : "translateX(0px)",
         }}
-        className={`relative z-10 flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-transform duration-200 select-none touch-pan-y ${
-          isSelected
-            ? "border-primary/50 bg-primary/5"
-            : "border-border/50 bg-card hover:bg-muted/40"
-        }`}
+        className={`relative z-10 flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-transform duration-200 select-none touch-pan-y ${isSelected
+          ? "border-primary/50 bg-primary/5"
+          : "border-border/50 bg-card hover:bg-muted/40"
+          }`}
       >
         {/* Checkbox (visible on desktop or when selection mode active) */}
         <div
@@ -1480,14 +1477,13 @@ const RecordRowItem = React.memo(function RecordRowItem({
             e.stopPropagation();
             onToggleSelect();
           }}
-          className={`mr-3 flex items-center justify-center ${
-            isSelectionMode ? "flex" : "hidden sm:flex"
-          }`}
+          className={`mr-3 flex items-center justify-center ${isSelectionMode ? "flex" : "hidden sm:flex"
+            }`}
         >
           <input
             type="checkbox"
             checked={isSelected}
-            onChange={() => {}}
+            onChange={() => { }}
             data-testid="record-checkbox"
             aria-label={`Select entry ${entry.id}`}
             className="size-4 cursor-pointer rounded border-border text-primary accent-primary focus:ring-primary"
@@ -1502,15 +1498,14 @@ const RecordRowItem = React.memo(function RecordRowItem({
         >
           <div className="flex items-center gap-3 overflow-hidden">
             <div
-              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
-                isIncome
-                  ? "bg-secondary text-money-income"
-                  : isExpense
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${isIncome
+                ? "bg-secondary text-money-income"
+                : isExpense
                   ? "bg-money-expense/15 text-money-expense-text"
                   : isGiving
-                  ? "bg-money-giving/20 text-money-giving-text"
-                  : "bg-money-savings/15 text-money-savings-text"
-              }`}
+                    ? "bg-money-giving/20 text-money-giving-text"
+                    : "bg-money-savings/15 text-money-savings-text"
+                }`}
             >
               {isIncome && <ArrowDownLeft className="size-4" />}
               {isExpense && <ArrowUpRight className="size-4" />}
@@ -1532,15 +1527,14 @@ const RecordRowItem = React.memo(function RecordRowItem({
 
           <div className="text-right shrink-0 ml-2">
             <span
-              className={`text-sm font-bold sm:text-base tabular-nums ${
-                isIncome
-                  ? "text-money-income"
-                  : isExpense
+              className={`text-sm font-bold sm:text-base tabular-nums ${isIncome
+                ? "text-money-income"
+                : isExpense
                   ? "text-money-expense-text"
                   : isGiving
-                  ? "text-money-giving-text"
-                  : "text-money-savings-text"
-              }`}
+                    ? "text-money-giving-text"
+                    : "text-money-savings-text"
+                }`}
             >
               {formattedAmount}
             </span>

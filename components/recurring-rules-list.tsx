@@ -205,11 +205,10 @@ export function RecurringRulesList({ currency = "NGN", limit }: RecurringRulesLi
                 onClick={() => handleTogglePause(rule)}
                 title={rule.is_paused ? "Resume" : "Pause"}
                 aria-label={rule.is_paused ? "Resume" : "Pause"}
-                className={`flex size-10 items-center justify-center rounded-lg border transition-colors disabled:opacity-50 cursor-pointer ${
-                  rule.is_paused
+                className={`flex size-10 items-center justify-center rounded-lg border transition-colors disabled:opacity-50 cursor-pointer ${rule.is_paused
                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
                     : "border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
+                  }`}
               >
                 {rule.is_paused ? (
                   <Play className="size-4" />

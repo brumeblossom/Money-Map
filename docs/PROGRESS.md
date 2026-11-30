@@ -1865,6 +1865,64 @@ The following environment variables can now be safely removed from Vercel projec
       - ESLint: `bun run lint` passed with 0 errors (5 benign warnings).
       - Production build: `bun run build` built all 35 routes successfully with exit code 0.
 
+- **Savings Fixes & Insights Enhancements (Prompt 26b)**:
+  1. **Records Tab Isolation & Exhaustive Filtering (`components/records-view.tsx`)**:
+     - Fixed bug where Savings tab had no branch in `activeTab` filter, causing it to fall through and show all entries (income + expense + giving) and all categories.
+     - Enforced TypeScript exhaustive mapping for tabs to entry kinds and category scopes:
+       - `TAB_TO_KIND: Record<Exclude<RecordsTab, "lent">, EntryKind>` (`income -> income`, `expenses -> expense`, `giving -> giving`, `savings -> savings`).
+       - `TAB_TO_SCOPE: Record<RecordsTab, CategoryScope>` (`income -> income`, `expenses -> expense`, `giving -> giving`, `savings -> savings`, `lent -> expense`).
+     - Replaced non-exhaustive if/else checks with direct lookups: `e.kind === TAB_TO_KIND[activeTab]` and `c.scope === TAB_TO_SCOPE[activeTab]`. Never falls back to all entries or all categories.
+     - Audited codebase for missing `savings` or `savings_platform` branches:
+       - `lib/schemas/index.ts`: Updated `syncEntryRowSchema` and `syncRecurringRuleRowSchema` to include `"savings"` in `kind`.
+       - `app/api/sync/push/route.ts`: Added `"savings"` and `"savings_platform"` to `CategoryScope` union type for conflict resolution.
+       - Records summary card, bulk delete, export, entry detail, insights, and report builder audited and verified to handle `savings` cleanly.
+  2. **Responsive Amount Fitting (`components/fit-amount.tsx`)**:
+     - Created `FitAmount` SSR-safe component to guarantee amounts never overflow their container or leave their box.
+     - Renders amount on one line (`whitespace-nowrap`, `overflow-hidden`, `tabular-nums`), sets `title={amount}`.
+     - Dynamically shrinks font size by 1px steps when `scrollWidth > clientWidth` from `maxSize` down to `minSize`.
+     - Automatically recalculates on element resize via `ResizeObserver` and when the amount changes.
+     - SSR-safe: renders at `maxSize` during initial render and adjusts post-mount without layout shifts or text hiding.
+     - Integrated `FitAmount` across all Insights totals cards, Home action cards, and Home month strip amounts, replacing fragile length-based font classes.
+  3. **Insights Layout Redesign (`components/insights-view.tsx`)**:
+     - **Desktop (xl and up, >= 1280px) Bento Grid**:
+       - Left over card is the primary card on the left (~40% width, spanning 2 rows: `minmax(0,2fr) repeat(6,minmax(0,.5fr))`).
+       - Displays "LEFT OVER" + date range on one line, large `FitAmount` (max 44px, min 24px, green when >= 0, red when < 0), "vs last period" badge, and at the bottom a thin divider above a two-column line: "Income" amount and "Money out" amount (`Expenses + Giving + Savings` via `lib/calc`), with `FitAmount` (14px).
+       - Other 5 cards are equal height: Row 1 (Income, Expenses, Giving; 2 cols each); Row 2 (Savings, Money I lent; 3 cols each) with `FitAmount` (max 20px, min 12px).
+     - **Tablet / Small Desktop (lg to xl, 1024-1279px)**:
+       - Left over card full width on top.
+       - 5 cards arranged in a centered 6-column grid: Row 1 (Income, Expenses, Giving; 2 cols each); Row 2 (Savings cols 2-3, Money I lent cols 4-5).
+     - **Phone & Small Tablet (< 1024px)**:
+       - Left over full width (without bottom line), then 2 cards per row: Income + Expenses, Giving + Savings, and Money I lent FULL WIDTH (`col-span-2`) with edges matching the cards above.
+     - **Charts Row (lg and up)**:
+       - Two columns with `items-stretch`.
+       - Left column: "Spending by category" card.
+       - Right column: flex column containing "Income vs Expenses" at normal content height, followed by "Smart tip" with `flex-1` so its bottom aligns within 2px of the Spending card bottom. Smart tip content vertically centered.
+     - **Below Charts (lg and up)**:
+       - Two-column row with items-stretch: new Savings card (left) and Money I lent card (right). Recent entries spans full width below.
+     - **Mobile DOM Order**:
+       - Spending by category -> Income vs Expenses -> Savings -> Money I lent -> Smart tip -> Recent entries.
+  4. **New Savings Breakdown Card on Insights (`data-testid="insights-savings-block"`)**:
+     - Styled identically to Spending by category (rounded-2xl, border, bg-card, p-5 sm:p-6).
+     - Header: Title "Savings", subtitle "Where your savings went this period", right side formatted total saved.
+     - Two stat tiles side-by-side (`bg-money-savings/[0.07]`, `border-money-savings/20`, plum accent):
+       - "SAVINGS RATE": `savings / income` as whole percentage; displays "–" and "No income this period" if income is 0.
+       - "MOST USED": Platform with most savings entries (tie breaker: larger total amount), with "<n> of <total> entries". Unassigned platforms count as "No platform".
+     - Segmented switch: "By platform" | "By category", remembered in URL search params (`?savingsBy=...`).
+     - Bar list: Top 5 items + "Other", with 8px plum relative fill bars, entry counts, formatted amounts, and percentages. Normalizes platform names ignoring case and whitespace.
+     - Empty state: Piggy bank icon, "No savings this period", and "Add savings" button opening savings form.
+     - Pure calculations implemented in `lib/calc/savings.ts` (`savingsBreakdown`) with full unit test coverage.
+  5. **Verification**:
+     - Vitest unit tests: 27 test files, 259/259 tests passing cleanly.
+     - TypeScript: `bun run typecheck` passed with 0 errors.
+     - ESLint: `bun run lint` passed with 0 errors (5 benign warnings).
+     - Production build: `bun run build` built all 35 routes successfully with exit code 0.
+     - Playwright E2E (`tests/e2e/prompt26b.spec.ts`): 8/8 tests passed on mobile phone (390px) and desktop (1280px) viewports:
+       - Records tab and category scoping verified; Savings tab shows only savings; empty state shows ₦0.00.
+       - FitAmount verified with ₦250M, ₦112.5M, and ₦12.5M at 360px, 390px, 1024px, and 1280px with 0 overflow.
+       - Insights Bento layout verified; Left over spans 2 rows; Smart tip bottom aligned within 2px with Spending card.
+       - Mobile Money I lent card spans full width matching Left over card width.
+       - Savings breakdown rates, most used platform, By platform / By category switch, and empty state verified.
+
 ## Known issues
 
 - None.

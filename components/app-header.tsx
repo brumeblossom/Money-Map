@@ -8,6 +8,7 @@ import { cn } from "cn";
 import { db } from "@/lib/db/dexie";
 import {
   getSyncStatus,
+  getSyncErrorLabel,
   subscribeSyncStatus,
   type SyncState,
 } from "@/lib/sync";
@@ -173,7 +174,7 @@ export function AppHeader({
     } else if (isSyncing) {
       label = "Syncing";
     } else if (isSyncError) {
-      label = "Couldn't sync, retrying";
+      label = getSyncErrorLabel() || "Couldn't sync, retrying";
     } else {
       label = "Synced";
     }

@@ -46,11 +46,12 @@ test.describe("Prompt 26: Savings Action E2E Verification", () => {
     await expect(savingsCard.getByText("Savings")).toBeVisible();
     await expect(savingsCard.locator("svg")).toBeVisible();
 
-    // Check desktop grid placement on desktop viewport: Savings has lg:col-start-2 lg:col-span-2, Lent has lg:col-span-2
+    // Check grid placement: desktop has Savings lg:col-span-3, Lent lg:col-span-3; mobile has Lent col-span-2
     if (testInfo.project.name === "desktop") {
-      await expect(savingsCard).toHaveClass(/lg:col-start-2/);
-      await expect(savingsCard).toHaveClass(/lg:col-span-2/);
-      await expect(lentCard).toHaveClass(/lg:col-span-2/);
+      await expect(savingsCard).toHaveClass(/lg:col-span-3/);
+      await expect(lentCard).toHaveClass(/lg:col-span-3/);
+    } else {
+      await expect(lentCard).toHaveClass(/col-span-2/);
     }
   });
 

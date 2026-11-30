@@ -34,6 +34,19 @@ export interface MetaItem {
   value: unknown;
 }
 
+export interface SettingItem {
+  key: string;
+  value: unknown;
+}
+
+export interface SyncRejectionItem {
+  id?: number;
+  row_id: string;
+  table: string;
+  reason: string;
+  time: string;
+}
+
 // Dexie database "moneymap" with exact stores from PRD 6.3
 export class MoneyMapDatabase extends Dexie {
   profiles!: EntityTable<ProfileRow, "user_id">;
@@ -44,6 +57,8 @@ export class MoneyMapDatabase extends Dexie {
   recurring_rules!: EntityTable<RecurringRuleRow, "id">;
   outbox!: EntityTable<OutboxItem, "seq">;
   meta!: EntityTable<MetaItem, "key">;
+  sync_rejections!: EntityTable<SyncRejectionItem, "id">;
+  settings!: EntityTable<SettingItem, "key">;
 
   constructor(dbName = "moneymap") {
     super(dbName);
@@ -59,6 +74,13 @@ export class MoneyMapDatabase extends Dexie {
       recurring_rules: "id, next_due_on, updated_at",
       outbox: "++seq, table, row_id",
       meta: "key",
+      sync_rejections: "++id, row_id, table, time",
+      settings: "key",
+    });
+
+    this.version(2).stores({
+      sync_rejections: "++id, row_id, table, time",
+      settings: "key",
     });
   }
 }

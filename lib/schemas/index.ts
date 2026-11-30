@@ -247,10 +247,13 @@ export const syncCategoryRowSchema = z.object({
   server_updated_at: z.string().optional(),
 });
 
+export const entryKindSchema = z.enum(["income", "expense", "giving", "savings"]);
+export type EntryKindSchema = z.infer<typeof entryKindSchema>;
+
 export const syncEntryRowSchema = z.object({
   id: z.string().uuid("Invalid entry ID"),
   user_id: z.string().optional(),
-  kind: z.enum(["income", "expense", "giving", "savings"]),
+  kind: entryKindSchema,
   amount_minor: z.number().int().positive().max(MAX_AMOUNT_MINOR),
   category_id: z.string().uuid("Invalid category ID"),
   occurred_on: dateStringSchema,
@@ -299,7 +302,7 @@ export const syncLoanPaymentRowSchema = z.object({
 export const syncRecurringRuleRowSchema = z.object({
   id: z.string().uuid("Invalid rule ID"),
   user_id: z.string().optional(),
-  kind: z.enum(["income", "expense", "giving", "savings"]),
+  kind: entryKindSchema,
   frequency: z.enum(["weekly", "monthly"]),
   amount_minor: z.number().int().positive().max(MAX_AMOUNT_MINOR),
   category_id: z.string().uuid("Invalid category ID"),

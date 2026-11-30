@@ -472,9 +472,11 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
       </div>
 
       {/* Five Action Cards: Income, Expenses, Giving, Savings, Money I lent
-          Desktop (lg): grid-cols-6, col-span-2. Row 1: Income, Expenses, Giving.
-          Row 2: Savings (col-start-2), Money I lent centered below.
-          Phone/tablet (<1024px): 2 per row, Money I lent normal size on last row. */}
+          Desktop (lg): grid-cols-6, items-stretch.
+          Row 1: Income, Expenses, Giving (lg:col-span-2 each).
+          Row 2: Savings (lg:col-span-3), Money I lent (lg:col-span-3) filling full width.
+          Phone/tablet (<1024px): grid-cols-2. Row 1: Income, Expenses. Row 2: Giving, Savings.
+          Row 3: Money I lent full width (col-span-2). */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6 items-stretch">
         <ActionCard
           data-testid="action-card-income"
@@ -521,7 +523,7 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/savings"
           recordsHref="/records?tab=savings"
           onClick={() => handleActionClick("savings")}
-          className="lg:col-span-2 lg:col-start-2"
+          className="lg:col-span-3"
         />
 
         <ActionCard
@@ -533,7 +535,7 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           href="/new/lent"
           recordsHref="/records?tab=lent"
           onClick={() => handleActionClick("lent")}
-          className="lg:col-span-2"
+          className="col-span-2 lg:col-span-3"
         />
       </div>
 

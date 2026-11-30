@@ -27,6 +27,7 @@ export interface SyncStatusInfo {
 
 // Global state for sync engine
 let currentStatus: SyncState = "synced";
+let syncErrorLabel: string | null = null;
 let isRunning = false;
 let queuedRerun = false;
 let retryAttempt = 0;
@@ -34,6 +35,14 @@ let backoffTimer: ReturnType<typeof setTimeout> | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let isInitialized = false;
 let activeCleanupSync: (() => void) | null = null;
+
+export function getSyncErrorLabel(): string | null {
+  return syncErrorLabel;
+}
+
+export function setSyncErrorLabel(label: string | null): void {
+  syncErrorLabel = label;
+}
 
 export function stopSync(): void {
   if (activeCleanupSync) {
@@ -129,19 +138,28 @@ export async function clearLocalSession(
   }
 
   // 4. Clear every Dexie table (wrapped in 3s timeout)
-  await withTimeout(
-    Promise.all([
-      database.entries.clear(),
-      database.categories.clear(),
-      database.loans.clear(),
-      database.loan_payments.clear(),
-      database.recurring_rules.clear(),
-      database.profiles.clear(),
-      database.outbox.clear(),
-      database.meta.clear(),
-    ]),
-    3000,
-  );
+  const clearPromises: Promise<unknown>[] = [
+    database.entries.clear(),
+    database.categories.clear(),
+    database.loans.clear(),
+    database.loan_payments.clear(),
+    database.recurring_rules.clear(),
+    database.profiles.clear(),
+    database.outbox.clear(),
+    database.meta.clear(),
+  ];
+
+  if (database.sync_rejections) {
+    clearPromises.push(database.sync_rejections.clear());
+  }
+  if (database.settings) {
+    clearPromises.push(database.settings.clear());
+  }
+
+  await withTimeout(Promise.all(clearPromises), 3000);
+
+  setSyncErrorLabel(null);
+  setSyncStatus("synced");
 
   // 5. Reset active user ID
   setCurrentUserId(null);
@@ -204,19 +222,20 @@ export function scheduleDebouncedSync(delayMs = 2000, database: MoneyMapDatabase
 
 /**
  * Step 1: Push outbox rows to POST /api/sync/push (PRD Section 8)
- * Reads up to 500 items, sends current rows, and removes applied/skipped items.
+ * Reads up to 500 items, sends current rows, and removes applied/skipped/rejected items.
  */
 export async function push(
   database: MoneyMapDatabase = db,
   fetchFn: typeof fetch = globalThis.fetch,
-): Promise<{ applied: string[]; skipped: string[] }> {
+): Promise<{ applied: string[]; skipped: string[]; rejected: string[] }> {
   const userId = getCurrentUserId();
   if (!userId) {
-    return { applied: [], skipped: [] };
+    return { applied: [], skipped: [], rejected: [] };
   }
 
   let totalApplied: string[] = [];
   let totalSkipped: string[] = [];
+  let totalRejected: string[] = [];
 
   // Loop until outbox is empty
   while (true) {
@@ -268,26 +287,50 @@ export async function push(
     });
 
     if (!res.ok) {
-      if (res.status === 422) {
-        // Permanent rejection: remove rejected items from outbox to prevent infinite stalling
-        const stuckRowIds = changes.map((c) => (c.row as { id: string }).id);
-        const toDelete = outboxItems
-          .filter((item) => stuckRowIds.includes(item.row_id) && item.seq !== undefined)
-          .map((item) => item.seq as number);
-        await database.outbox.bulkDelete(toDelete);
-        console.error("Permanent 422 sync rejection; removed stuck items from outbox:", stuckRowIds);
-        break;
-      }
+      // On 422 or any server error: keep items in outbox, set error state, retry with backoff
       throw new Error(`Sync push failed with status ${res.status}`);
     }
 
-    const result = (await res.json()) as { applied: string[]; skipped: string[] };
-    totalApplied = [...totalApplied, ...(result.applied ?? [])];
-    totalSkipped = [...totalSkipped, ...(result.skipped ?? [])];
+    const result = (await res.json()) as {
+      applied?: string[];
+      skipped?: string[];
+      rejected?: string[];
+    };
 
-    const resolvedIds = new Set([...(result.applied ?? []), ...(result.skipped ?? [])]);
+    const appliedIds = result.applied ?? [];
+    const skippedIds = result.skipped ?? [];
+    const rejectedIds = result.rejected ?? [];
 
-    // Remove the items that came back as applied or skipped
+    totalApplied = [...totalApplied, ...appliedIds];
+    totalSkipped = [...totalSkipped, ...skippedIds];
+    totalRejected = [...totalRejected, ...rejectedIds];
+
+    // Record rejected rows in sync_rejections store and set error state
+    if (rejectedIds.length > 0 && database.sync_rejections) {
+      for (const rejId of rejectedIds) {
+        const change = changes.find(
+          (c) =>
+            (c.row as { id?: string; user_id?: string }).id === rejId ||
+            (c.row as { user_id?: string }).user_id === rejId,
+        );
+        try {
+          await database.sync_rejections.add({
+            row_id: rejId,
+            table: change?.table ?? "unknown",
+            reason: "Schema validation or server rejection",
+            time: new Date().toISOString(),
+          });
+        } catch (e) {
+          console.error("Failed to record sync rejection:", e);
+        }
+      }
+      setSyncErrorLabel("Some changes couldn't sync");
+      setSyncStatus("error");
+    }
+
+    // Never bulk-delete a whole batch. Remove only ids in applied, skipped, or rejected.
+    const resolvedIds = new Set([...appliedIds, ...skippedIds, ...rejectedIds]);
+
     const seqsToDelete = outboxItems
       .filter((item) => resolvedIds.has(item.row_id) && item.seq !== undefined)
       .map((item) => item.seq as number);
@@ -300,7 +343,7 @@ export async function push(
     if (outboxItems.length < 500) break;
   }
 
-  return { applied: totalApplied, skipped: totalSkipped };
+  return { applied: totalApplied, skipped: totalSkipped, rejected: totalRejected };
 }
 
 /**
@@ -405,6 +448,101 @@ export async function pull(
 }
 
 /**
+ * One-time recovery for lost rows (runs once per signed-in user per device, after the first successful pull).
+ * Re-adds to the outbox every local row in entries, categories, loans, loan_payments, recurring_rules, and profile
+ * whose updated_at is on or after 2026-11-29T00:00:00Z, then runs sync.
+ * Marked done in Dexie settings with key "resync_2026_11_30" + user id. Guests are skipped.
+ */
+export async function recoverLostRows(
+  database: MoneyMapDatabase = db,
+  userId: string | null = getCurrentUserId(),
+  fetchFn: typeof fetch = globalThis.fetch,
+): Promise<number> {
+  if (!userId) return 0;
+
+  const resyncKey = `resync_2026_11_30${userId}`;
+
+  // Check if already completed in settings or meta
+  const metaDone = await database.meta.get(resyncKey);
+  const settingsDone = database.settings ? await database.settings.get(resyncKey) : null;
+  if (metaDone || settingsDone) {
+    return 0;
+  }
+
+  const CUTOFF = new Date("2026-11-29T00:00:00Z").getTime();
+  const outboxItemsToAdd: { table: SyncableTable; row_id: string }[] = [];
+
+  // 1. entries
+  const entries = await database.entries.toArray();
+  for (const e of entries) {
+    if (e.updated_at && new Date(e.updated_at).getTime() >= CUTOFF) {
+      outboxItemsToAdd.push({ table: "entries", row_id: e.id });
+    }
+  }
+
+  // 2. categories
+  const categories = await database.categories.toArray();
+  for (const c of categories) {
+    if (c.updated_at && new Date(c.updated_at).getTime() >= CUTOFF) {
+      outboxItemsToAdd.push({ table: "categories", row_id: c.id });
+    }
+  }
+
+  // 3. loans
+  const loans = await database.loans.toArray();
+  for (const l of loans) {
+    if (l.updated_at && new Date(l.updated_at).getTime() >= CUTOFF) {
+      outboxItemsToAdd.push({ table: "loans", row_id: l.id });
+    }
+  }
+
+  // 4. loan_payments
+  const payments = await database.loan_payments.toArray();
+  for (const p of payments) {
+    if (p.updated_at && new Date(p.updated_at).getTime() >= CUTOFF) {
+      outboxItemsToAdd.push({ table: "loan_payments", row_id: p.id });
+    }
+  }
+
+  // 5. recurring_rules
+  const rules = await database.recurring_rules.toArray();
+  for (const r of rules) {
+    if (r.updated_at && new Date(r.updated_at).getTime() >= CUTOFF) {
+      outboxItemsToAdd.push({ table: "recurring_rules", row_id: r.id });
+    }
+  }
+
+  // 6. profile
+  const profile = await database.profiles.get(userId);
+  if (profile && profile.updated_at && new Date(profile.updated_at).getTime() >= CUTOFF) {
+    outboxItemsToAdd.push({ table: "profiles", row_id: profile.user_id });
+  }
+
+  if (outboxItemsToAdd.length > 0) {
+    // Avoid duplicate rows already in outbox
+    const existingOutbox = await database.outbox.toArray();
+    const existingSet = new Set(existingOutbox.map((o) => `${o.table}:${o.row_id}`));
+    const toAdd = outboxItemsToAdd.filter((item) => !existingSet.has(`${item.table}:${item.row_id}`));
+    if (toAdd.length > 0) {
+      await database.outbox.bulkAdd(toAdd);
+    }
+  }
+
+  // Mark done in Dexie settings and meta
+  await database.meta.put({ key: resyncKey, value: true });
+  if (database.settings) {
+    await database.settings.put({ key: resyncKey, value: true });
+  }
+
+  // Push newly queued outbox items
+  if (outboxItemsToAdd.length > 0) {
+    await push(database, fetchFn);
+  }
+
+  return outboxItemsToAdd.length;
+}
+
+/**
  * Main sync cycle: push then pull (PRD Section 8).
  * Never runs two cycles at once.
  */
@@ -440,18 +578,33 @@ export async function run(
     // 2. Pull
     await pull(database, fetchFn);
 
+    // 3. One-time recovery for lost rows after first successful pull
+    await recoverLostRows(database, userId, fetchFn);
+
     // Success: reset backoff
     retryAttempt = 0;
     if (backoffTimer) {
       clearTimeout(backoffTimer);
       backoffTimer = null;
     }
-    setSyncStatus("synced");
+
+    // Check if there are sync rejections
+    const rejectionCount = database.sync_rejections ? await database.sync_rejections.count() : 0;
+    if (rejectionCount > 0) {
+      setSyncErrorLabel("Some changes couldn't sync");
+      setSyncStatus("error");
+    } else {
+      setSyncErrorLabel(null);
+      setSyncStatus("synced");
+    }
   } catch (error) {
     console.error("Sync cycle error:", error);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       setSyncStatus("offline");
     } else {
+      if (!syncErrorLabel) {
+        setSyncErrorLabel("Couldn't sync, retrying");
+      }
       setSyncStatus("error");
     }
 
@@ -562,6 +715,15 @@ export function initSync(database: MoneyMapDatabase = db): () => void {
   };
   activeCleanupSync = cleanup;
   return cleanup;
+}
+
+if (typeof window !== "undefined") {
+  (window as unknown as { __sync?: { run: typeof run; push: typeof push; pull: typeof pull; recoverLostRows: typeof recoverLostRows } }).__sync = {
+    run,
+    push,
+    pull,
+    recoverLostRows,
+  };
 }
 
 /**

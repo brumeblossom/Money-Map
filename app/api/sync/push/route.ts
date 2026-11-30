@@ -1,10 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
-  syncPushSchema,
+  syncableTableSchema,
+  syncCategoryRowSchema,
+  syncEntryRowSchema,
+  syncLoanRowSchema,
+  syncLoanPaymentRowSchema,
+  syncRecurringRuleRowSchema,
+  syncProfileRowSchema,
   type SyncableTableName,
 } from "@/lib/schemas";
 import { checkSyncRateLimit } from "@/lib/sync/rate-limit";
+import { z } from "zod";
 
 // Upsert tables in foreign key dependency order
 const TABLE_ORDER: SyncableTableName[] = [
@@ -15,6 +22,28 @@ const TABLE_ORDER: SyncableTableName[] = [
   "loan_payments",
   "recurring_rules",
 ];
+
+// Schema for each table row
+const TABLE_ROW_SCHEMAS: Record<SyncableTableName, z.ZodTypeAny> = {
+  categories: syncCategoryRowSchema,
+  entries: syncEntryRowSchema,
+  loans: syncLoanRowSchema,
+  loan_payments: syncLoanPaymentRowSchema,
+  recurring_rules: syncRecurringRuleRowSchema,
+  profiles: syncProfileRowSchema,
+};
+
+// Envelope schema: validates only the request structure, not individual rows
+const syncPushEnvelopeSchema = z.object({
+  changes: z
+    .array(
+      z.object({
+        table: syncableTableSchema,
+        row: z.record(z.string(), z.unknown()),
+      }),
+    )
+    .max(500, "Maximum 500 changes per push"),
+});
 
 export async function POST(req: NextRequest) {
   // 1. Session Authentication (PRD section 7: 401 without a session)
@@ -33,7 +62,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
-  // 3. Request Body Parsing & Validation (PRD section 7: 422 on completely malformed JSON)
+  // 3. Request Body Parsing & Envelope Validation (422 only when body is not valid JSON or expected shape)
   let body: unknown;
   try {
     body = await req.json();
@@ -44,26 +73,59 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const parsed = syncPushSchema.safeParse(body);
-  if (!parsed.success) {
+  const envelopeParsed = syncPushEnvelopeSchema.safeParse(body);
+  if (!envelopeParsed.success) {
     return NextResponse.json(
-      { error: "invalid", issues: parsed.error.issues },
+      { error: "invalid", issues: envelopeParsed.error.issues },
       { status: 422 },
     );
   }
 
-  const { changes } = parsed.data;
+  const { changes } = envelopeParsed.data;
   const applied: string[] = [];
   const skipped: string[] = [];
+  const rejected: string[] = [];
+  const validChanges: { table: SyncableTableName; row: Record<string, unknown> }[] = [];
   const remappedCategoryIds = new Map<string, string>();
 
-  if (changes.length === 0) {
-    return NextResponse.json({ applied, skipped }, { status: 200 });
+  // Validate EACH change on its own instead of failing the whole batch
+  for (const change of changes) {
+    const table = change.table as SyncableTableName;
+    const schema = TABLE_ROW_SCHEMAS[table];
+    const rowId =
+      (change.row.id as string) ||
+      (change.row.user_id as string) ||
+      user.id;
+
+    if (!schema) {
+      console.error(`Sync push rejected row: unknown table ${table} (id: ${rowId})`);
+      rejected.push(rowId);
+      continue;
+    }
+
+    const rowParsed = schema.safeParse(change.row);
+    if (!rowParsed.success) {
+      console.error(
+        `Sync push rejected row in table ${table} (id: ${rowId}):`,
+        rowParsed.error.message,
+      );
+      rejected.push(rowId);
+      continue;
+    }
+
+    validChanges.push({
+      table,
+      row: rowParsed.data as Record<string, unknown>,
+    });
   }
 
-  // 4. Process changes by table in dependency order (Last-write-wins by updated_at)
+  if (validChanges.length === 0) {
+    return NextResponse.json({ applied, skipped, rejected }, { status: 200 });
+  }
+
+  // 4. Process valid changes by table in dependency order (Last-write-wins by updated_at)
   for (const table of TABLE_ORDER) {
-    const tableChanges = changes.filter((c) => c.table === table);
+    const tableChanges = validChanges.filter((c) => c.table === table);
     if (tableChanges.length === 0) continue;
 
     // Fetch existing server copies for these rows
@@ -215,7 +277,7 @@ export async function POST(req: NextRequest) {
               .upsert(row as never, { onConflict: "user_id" });
             if (rowErr) {
               console.error(`Permanent sync rejection for profiles row:`, row, rowErr.message);
-              skipped.push(user.id);
+              if (!rejected.includes(user.id)) rejected.push(user.id);
               const appIdx = applied.indexOf(user.id);
               if (appIdx !== -1) applied.splice(appIdx, 1);
             }
@@ -260,8 +322,7 @@ export async function POST(req: NextRequest) {
 
             if (rowErr) {
               console.error(`Permanent sync rejection for ${table} row ${rowId}:`, rowErr.message);
-              // Mark skipped so client clears it from outbox without stalling queue
-              if (!skipped.includes(rowId)) skipped.push(rowId);
+              if (!rejected.includes(rowId)) rejected.push(rowId);
               const appIdx = applied.indexOf(rowId);
               if (appIdx !== -1) applied.splice(appIdx, 1);
             }
@@ -271,6 +332,6 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ applied, skipped }, { status: 200 });
+  return NextResponse.json({ applied, skipped, rejected }, { status: 200 });
 }
 

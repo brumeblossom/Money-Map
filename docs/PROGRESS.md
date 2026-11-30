@@ -1923,6 +1923,28 @@ The following environment variables can now be safely removed from Vercel projec
        - Mobile Money I lent card spans full width matching Left over card width.
        - Savings breakdown rates, most used platform, By platform / By category switch, and empty state verified.
 
+- **Sync Resilience & Home Row 2 Alignment (Prompt 26c)**:
+  1. **Sync Root Cause & Per-Row Validation (`app/api/sync/push/route.ts`)**:
+     - *Root cause of lost changes*: When Prompt 26 introduced the "savings" action, `syncEntryRowSchema` and `syncRecurringRuleRowSchema` initially omitted `"savings"`. The server push endpoint previously validated the entire push batch envelope using Zod's `syncPushSchema`. A single savings row caused the entire request to fail with HTTP 422. The client treated 422 as permanent and purged all items in that batch (up to 500 rows) from the local outbox. Normal income, expense, giving, and category rows in that same batch were never written to Supabase and other devices never saw them, while the status pill falsely reported "Synced".
+     - *Per-row server validation*: Replaced all-or-nothing batch schema validation. The push route now validates the outer JSON envelope (`changes` array), then validates EACH change independently (`safeParse` with its respective table schema: `categories`, `entries`, `loans`, `loan_payments`, `recurring_rules`, `profiles`). Valid rows proceed to upsert as usual; invalid row IDs are placed into a `rejected` array in the response (`{ applied, skipped, rejected }`) with the reason logged on the server. HTTP 422 is only returned when the request body itself is malformed JSON or has an invalid envelope structure.
+  2. **Client Outbox Protection & Rejections Store (`lib/sync/index.ts`, `lib/db/dexie.ts`)**:
+     - *Selective outbox clearing*: The client outbox now only deletes items whose IDs are explicitly returned in `applied`, `skipped`, or `rejected`. The client never bulk-deletes a batch.
+     - *On 422 whole-request failure*: Keeps all items in the local outbox, sets the engine to the error state, and retries with standard exponential backoff without dropping data.
+     - *Sync rejections store*: Created Dexie `sync_rejections` store (`id, row_id, table, reason, time`). When rows are rejected by the server, local rows are preserved, recorded in `sync_rejections`, and the header status pill transitions to the error state displaying the label `"Some changes couldn't sync"` (using existing error styling).
+  3. **One-Time Recovery of Lost Rows (`lib/sync/index.ts`)**:
+     - Created `recoverLostRows()` running once per signed-in user per device after the first successful pull.
+     - Scans all local records in `entries`, `categories`, `loans`, `loan_payments`, `recurring_rules`, and `profiles` whose `updated_at` is on or after `2026-11-29T00:00:00Z`. Re-adds them to the Dexie outbox (avoiding duplicates) and executes a push.
+     - Relies on server's last-write-wins on `updated_at` so any newer server copy is safely preserved.
+     - Marks recovery as completed in Dexie `settings` and `meta` under key `"resync_2026_11_30" + user.id`. Guests are skipped.
+  4. **Home Action Cards Alignment (`components/home-view.tsx`)**:
+     - *Desktop (lg >= 1024px)*: Row 1 keeps Income, Expenses, Giving at `lg:col-span-2` each. Row 2's Savings and Money I lent now fill the full width at `lg:col-span-3` each (half width each, removing `lg:col-start-2`). The left edge of Savings lines up with the left edge of Income, and the right edge of Money I lent lines up with the right edge of Giving. All 5 cards maintain equal height (`items-stretch`, `h-full`).
+     - *Phone/tablet (< 1024px)*: In the 2-column grid, Money I lent on the third row now spans the full width (`col-span-2`), with its left edge aligned to Giving and its right edge aligned to Savings.
+  5. **Schema Coverage & Resilience Tests (`tests/unit/sync-resilience.test.ts`, `tests/e2e/prompt26c.spec.ts`)**:
+     - Added unit tests verifying a batch with 2 valid rows and 1 invalid row applies the 2 valid rows, puts the invalid row in `rejected`, and drops nothing else.
+     - Added schema completeness tests dynamically verifying every `EntryKind` (`income`, `expense`, `giving`, `savings`) and every `CategoryScope` (`income`, `expense`, `giving`, `lent`, `savings`, `savings_platform`) from database types passes sync schemas.
+     - Added client tests for `sync_rejections` persistence, outbox retention on 422, and one-time recovery.
+     - Added Playwright tests at 1024px and 1280px (Savings left edge = Income left edge, Lent right edge = Giving right edge within 1px, equal heights), at 360px and 390px (Money I lent full width spanning 2 columns), and live sync rejection reporting `"Some changes couldn't sync"`.
+
 ## Known issues
 
 - None.

@@ -68,11 +68,16 @@ export function EditRecordView({ id }: EditRecordViewProps) {
           type="button"
           onClick={() => router.replace(getResolvedReturnTo())}
           data-testid="edit-record-back-btn"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer -ml-2"
+          aria-label={`Back to ${backLabel}`}
         >
-          <ArrowLeft className="size-4" />
-          <span>{backLabel}</span>
+          <ArrowLeft className="size-5" />
         </button>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            Edit entry
+          </h1>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">

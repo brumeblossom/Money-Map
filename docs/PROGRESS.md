@@ -1796,6 +1796,28 @@ The following environment variables can now be safely removed from Vercel projec
      - TypeScript: `bun run typecheck` passed with 0 errors.
      - Production build: `bun run build` built all 33 routes with code 0.
 
+- **One Title Per Page & Month Strip Spent Label Layout (Prompt 25)**:
+  1. **One Visible Title Per Page (`components/app-header.tsx`, pages)**:
+     - Rule: One visible page title per page, in the page content; the top bar shows only sync status and theme switch (right-aligned).
+     - In `components/app-header.tsx`: Stopped rendering visible page title on all pages (phone and desktop). Converted top-bar page title to `<span className="sr-only">{displayTitle}</span>` for accessibility, keeping `getTitleFromPathname()`. Top bar maintains sync badge and theme toggle right-aligned with existing height, border, and backdrop-blur.
+     - Each page has exactly one visible in-page `<h1>`:
+       - **Home**: `"Welcome back, <name>"` small line, `<h1>What are we recording today?</h1>`, `"Tap a card to add an entry"`.
+       - **Records**: Replaced `sr-only` `<h1>` with visible `<h1>Records</h1>` (styled with `text-2xl font-bold tracking-tight text-foreground sm:text-3xl`) and subtext `"All your entries in one place."` above the tabs. Kept desktop and mobile Export PDF buttons and tabs intact.
+       - **Insights**: In-page `<h1>Insights</h1>` with subtext `"Financial insights, cash flow trends, and spending breakdown."` and desktop Export PDF button vertically aligned.
+       - **Settings**: Updated in-page heading to `<h1>Settings</h1>` matching Insights and Records style (`text-2xl font-bold tracking-tight text-foreground sm:text-3xl`).
+       - **Sub-pages with back arrow** (Categories, Repeating entries, Habits, Category report, Export, Edit entry, Loan detail, Entry detail): In-page headings updated/kept next to back arrow with title (e.g. `<h1>Edit entry</h1>`, `<h1>Categories</h1>`, `<h1>Repeating entries</h1>`, `<h1>Habits</h1>`).
+       - **Entry forms** (/new/*): Kept drawer/dialog title intact with no extra headings.
+  2. **Home Month Strip "Spent" Label Layout (`components/home-view.tsx`)**:
+     - Split the middle label into two lines across all screen sizes: `"Spent"` (text-xs font-medium text-muted-foreground) and `" (Expenses + Giving)"` below it in smaller muted text (`text-[10px] sm:text-[11px]`). Removed `whitespace-nowrap`.
+     - Gave all three label blocks equal height (`h-8 flex flex-col justify-start`) so Income, Spent, and Left over amounts sit on a straight horizontal baseline (within 2px).
+     - Adjusted padding and responsive font sizing (`text-xs sm:text-base`) so amounts never cross column dividers at 360px viewport.
+  3. **Verification**:
+     - Vitest unit tests: 26 test files, 254/254 tests passed.
+     - Playwright E2E: `tests/e2e/prompt25.spec.ts` (10/10 tests passed at 360px, 390px, and 1280px viewports) + `tests/e2e/prompt24.spec.ts` (16/16 passed).
+     - ESLint: 0 errors.
+     - TypeScript: `bun run typecheck` passed with 0 errors.
+     - Production build: `bun run build` built all 33 routes with code 0.
+
 ## Known issues
 
 - None.

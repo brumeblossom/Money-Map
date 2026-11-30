@@ -6,13 +6,13 @@ test.describe("Prompt 24: 8 Fixes Suite", () => {
     await setGuestCookie(context);
   });
 
-  test("Insights header and page heading say 'Insights'", async ({ page }) => {
+  test("Insights in-page heading says 'Insights' and header has no visible text", async ({ page }) => {
     await page.goto("/insights");
-    // Verify page title in header
-    await expect(page.locator("header h1")).toHaveText("Insights");
+    // Verify top bar has no visible page title
+    await expect(page.locator("header h1")).toHaveCount(0);
     // Verify page heading
     await expect(
-      page.getByRole("heading", { name: "Insights", level: 2 }),
+      page.getByRole("heading", { name: "Insights", level: 1 }),
     ).toBeVisible();
     // Verify subtitle is preserved
     await expect(
@@ -24,14 +24,14 @@ test.describe("Prompt 24: 8 Fixes Suite", () => {
     await expect(page.getByText("Dashboard")).toHaveCount(0);
   });
 
-  test("Phone header shows name only without logo; desktop sidebar keeps logo", async ({
+  test("Phone header shows no logo and no title text; desktop sidebar keeps logo", async ({
     page,
     viewport,
   }) => {
     await page.goto("/");
     if (viewport && viewport.width < 1024) {
-      // Phone header: check top left has title "Home" and no BrandLogoMark inside header title area
-      await expect(page.locator("header h1")).toHaveText("Home");
+      // Phone header: check top bar has no visible title text and no BrandLogoMark
+      await expect(page.locator("header h1")).toHaveCount(0);
       await expect(page.locator("header .lg\\:hidden img")).toHaveCount(0);
       await expect(
         page.locator("header [data-testid='brand-logo']"),

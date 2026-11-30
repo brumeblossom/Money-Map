@@ -683,8 +683,17 @@ export function RecordsView() {
   };
 
   return (
-    <div className="relative flex flex-col space-y-3 pb-32 sm:pb-36">
-      <h1 className="sr-only">Records</h1>
+    <div className="relative flex flex-col space-y-4 pb-32 sm:pb-36">
+      {/* Page Heading */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Records
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          All your entries in one place.
+        </p>
+      </div>
+
       {/* 1. Tabs at the Top: Income | Expenses | Giving | Lent */}
       {/* Full-width segmented control sticky on mobile under header, fitting 360px */}
       <div className="sticky top-0 z-20 -mx-4 bg-background/95 px-4 pt-1 pb-2 backdrop-blur-sm sm:mx-0 sm:px-0">

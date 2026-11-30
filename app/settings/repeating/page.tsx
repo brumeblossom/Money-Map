@@ -24,9 +24,9 @@ function RepeatingEntriesContent() {
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Repeating entries
-          </h2>
+          </h1>
           <p className="text-xs text-muted-foreground">
             Manage your weekly and monthly reminders.
           </p>

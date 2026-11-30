@@ -196,12 +196,12 @@ export function CategoryHabitDetailView({ categoryId }: { categoryId: string }) 
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <span className="size-3 rounded-full bg-primary" />
-              <h2
+              <h1
                 data-testid="category-report-title"
                 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
                 {report.categoryName}
-              </h2>
+              </h1>
             </div>
             <p className="text-xs text-muted-foreground sm:text-sm">
               Expense category habit report

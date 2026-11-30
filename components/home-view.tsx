@@ -407,18 +407,20 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-border/60 text-center">
+        <div className="grid grid-cols-3 divide-x divide-border/60 text-center items-start">
           <Link
             href="/records?tab=income"
-            className="px-2 first:pl-0 block hover:opacity-80 transition-opacity"
+            className="px-1.5 sm:px-2 first:pl-0 block hover:opacity-80 transition-opacity"
             title="View Income records"
           >
-            <span className="block text-xs font-medium text-muted-foreground">
-              Income
-            </span>
+            <div className="h-8 flex flex-col justify-start">
+              <span className="block text-xs font-medium text-muted-foreground">
+                Income
+              </span>
+            </div>
             <span
               data-testid="month-strip-income"
-              className="mt-0.5 block text-sm font-bold tracking-tight text-money-income sm:text-base tabular-nums"
+              className="mt-0.5 block text-xs sm:text-base font-bold tracking-tight text-money-income tabular-nums"
             >
               {formatMoney(totals.moneyIn, effectiveCurrency)}
             </span>
@@ -429,15 +431,20 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
 
           <Link
             href="/records?tab=expenses"
-            className="px-2 block hover:opacity-80 transition-opacity"
+            className="px-1.5 sm:px-2 block hover:opacity-80 transition-opacity"
             title="View Expenses records"
           >
-            <span className="block text-[10px] sm:text-xs font-medium text-muted-foreground whitespace-nowrap">
-              Spent (Expenses + Giving)
-            </span>
+            <div className="h-8 flex flex-col justify-start">
+              <span className="block text-xs font-medium text-muted-foreground leading-tight">
+                Spent
+              </span>
+              <span className="block text-[10px] sm:text-[11px] text-muted-foreground leading-tight">
+                (Expenses + Giving)
+              </span>
+            </div>
             <span
               data-testid="month-strip-expenses"
-              className="mt-0.5 block text-sm font-bold tracking-tight text-money-expense-text sm:text-base tabular-nums"
+              className="mt-0.5 block text-xs sm:text-base font-bold tracking-tight text-money-expense-text tabular-nums"
             >
               {formatMoney(totals.moneyOut, effectiveCurrency)}
             </span>
@@ -446,13 +453,15 @@ export function HomeView({ activeAction, currency = "NGN" }: HomeViewProps) {
             </span>
           </Link>
 
-          <div className="px-2 last:pr-0">
-            <span className="block text-xs font-medium text-muted-foreground">
-              Left over
-            </span>
+          <div className="px-1.5 sm:px-2 last:pr-0">
+            <div className="h-8 flex flex-col justify-start">
+              <span className="block text-xs font-medium text-muted-foreground">
+                Left over
+              </span>
+            </div>
             <span
               data-testid="month-strip-left-over"
-              className="mt-0.5 block text-sm font-bold tracking-tight text-foreground sm:text-base tabular-nums"
+              className="mt-0.5 block text-xs sm:text-base font-bold tracking-tight text-foreground tabular-nums"
             >
               {formatMoney(totals.leftOver, effectiveCurrency)}
             </span>

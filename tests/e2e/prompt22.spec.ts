@@ -54,9 +54,9 @@ test.describe("Prompt 22 Fixes Verification", () => {
       expect(Math.round(catBox.width)).toBe(40);
       expect(Math.round(catBox.height)).toBe(40);
     }
-    // Verify app-header title says "Categories"
-    const headerTitleCat = page.locator("header h1, [data-testid='app-header-title']");
-    await expect(headerTitleCat.first()).toContainText("Categories");
+    // Verify in-page heading says "Categories"
+    const headingCat = page.locator("main h1, main h2, [data-testid='app-header-title']");
+    await expect(headingCat.first()).toContainText("Categories");
 
     // /settings/repeating
     await page.goto("/settings/repeating");
@@ -70,9 +70,9 @@ test.describe("Prompt 22 Fixes Verification", () => {
       expect(Math.round(repBox.width)).toBe(40);
       expect(Math.round(repBox.height)).toBe(40);
     }
-    // Verify app-header title says "Repeating entries"
-    const headerTitleRep = page.locator("header h1, [data-testid='app-header-title']");
-    await expect(headerTitleRep.first()).toContainText("Repeating entries");
+    // Verify in-page heading says "Repeating entries"
+    const headingRep = page.locator("main h1, main h2, [data-testid='app-header-title']");
+    await expect(headingRep.first()).toContainText("Repeating entries");
   });
 
   test("3. Currency formatting: symbol in front, comma for thousands, point for decimals", async ({

@@ -41,9 +41,9 @@ export function CategoriesPageView() {
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Categories
-          </h2>
+          </h1>
           <p className="text-xs text-muted-foreground">
             Manage, reorder, and customize categories for all transactions.
           </p>

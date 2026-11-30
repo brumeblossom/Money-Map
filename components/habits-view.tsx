@@ -264,12 +264,12 @@ export function HabitsView() {
             <ArrowLeft className="size-4" />
           </Link>
           <div>
-            <h2
+            <h1
               data-testid="habits-page-title"
               className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
             >
               Habits
-            </h2>
+            </h1>
             <p className="text-xs text-muted-foreground sm:text-sm">
               Spending patterns, momentum, and category trends.
             </p>

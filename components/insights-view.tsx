@@ -246,9 +246,9 @@ export function InsightsView() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Insights
-            </h2>
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Financial insights, cash flow trends, and spending breakdown.
             </p>

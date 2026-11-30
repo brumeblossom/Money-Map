@@ -345,7 +345,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8 pb-16">
       <div>
-        <h2 className="text-xl font-bold tracking-tight text-foreground">Settings</h2>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Profile, currency, categories, repeating entries, appearance, and account settings.
         </p>

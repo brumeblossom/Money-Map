@@ -180,15 +180,11 @@ export function AppHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6",
+        "sticky top-0 z-30 flex h-14 w-full items-center justify-end border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6",
         className,
       )}
     >
-      <div className="flex items-center gap-2.5">
-        <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
-          {displayTitle}
-        </h1>
-      </div>
+      <span className="sr-only">{displayTitle}</span>
 
       <div className="flex items-center gap-2">
         {/* Sync Status Badge (PRD Section 8 / Section A) */}
